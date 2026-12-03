@@ -1,6 +1,6 @@
 # Thermostat Dark Card
 
-[English](README.md) | 🌐 Supports: English, 中文 (Chinese Simplified), Slovenčina (Slovak)
+[English](README.md) | 🌐 Supports: English, 中文 (Chinese Simplified), 繁體中文 (Chinese Traditional), Slovenčina (Slovak)
 
 [![Marketplace | HACS](https://img.shields.io/badge/Marketplace%20%7C%20HACS-Default-orange.svg?style=for-the-badge)](https://hacs.xyz/docs/marketplace/)
 [![GitHub Release](https://img.shields.io/github/v/release/ciotlosm/lovelace-thermostat-dark-card?style=for-the-badge)](https://github.com/ciotlosm/lovelace-thermostat-dark-card/releases)
