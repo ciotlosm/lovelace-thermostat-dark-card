@@ -1,0 +1,17 @@
+{
+  "editor_entity": "實體",
+  "editor_name": "名稱",
+  "editor_hide_name": "隱藏名稱",
+  "editor_skin": "外觀",
+  "editor_step": "步進覆寫",
+  "editor_pending": "等待時間（秒）",
+  "editor_edit_timeout": "編輯逾時（秒）",
+  "editor_ambient_temperature": "環境溫度感測器",
+  "editor_status_entity": "狀態文字實體",
+  "editor_readonly": "唯讀模式",
+  "editor_show_power_toggle": "電源按鈕",
+  "editor_show_preset_indicator": "預設圖示",
+  "card_name": "恆溫器深色卡片",
+  "card_description": "圓形錶盤的恆溫器卡片 — 跟隨您的 Home Assistant 主題",
+  "warning_no_temperature": "未回報溫度"
+}
