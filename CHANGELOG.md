@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.1.0](https://github.com/ciotlosm/lovelace-thermostat-dark-card/compare/v3.0.7...v3.1.0) (2026-12-04)
+
+
+### Features
+
+* add Traditional Chinese (zh-Hant) translation ([#430](https://github.com/ciotlosm/lovelace-thermostat-dark-card/issues/430)) ([9f36365](https://github.com/ciotlosm/lovelace-thermostat-dark-card/commit/9f363656bf4a235a8cddd119abefb41e5a02c916)), closes [#400](https://github.com/ciotlosm/lovelace-thermostat-dark-card/issues/400)
+
 ## [3.0.7](https://github.com/ciotlosm/lovelace-thermostat-dark-card/compare/v3.0.6...v3.0.7) (2026-12-04)
 
 
