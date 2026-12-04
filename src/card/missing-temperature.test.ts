@@ -1,4 +1,4 @@
-import type { HassEntity } from 'home-assistant-js-websocket';
+import type { HassEntityState } from 'home-assistant-js-websocket';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ThermostatDial } from '../dial/dial';
 import type { HomeAssistant } from '../ha-types';
@@ -8,7 +8,7 @@ import './card';
 const CLIMATE_ID = 'climate.living_room';
 const AMBIENT_ID = 'sensor.living_room_temperature';
 
-function entity(id: string, state: string, attributes: Record<string, unknown>): HassEntity {
+function entity(id: string, state: string, attributes: Record<string, unknown>): HassEntityState {
   return {
     entity_id: id,
     state,
@@ -19,7 +19,7 @@ function entity(id: string, state: string, attributes: Record<string, unknown>):
   };
 }
 
-function climate(attributes: Record<string, unknown>, state = 'heat'): HassEntity {
+function climate(attributes: Record<string, unknown>, state = 'heat'): HassEntityState {
   return entity(CLIMATE_ID, state, {
     min_temp: 7,
     max_temp: 35,
@@ -28,8 +28,8 @@ function climate(attributes: Record<string, unknown>, state = 'heat'): HassEntit
   });
 }
 
-function createHass(states: HassEntity[]): HomeAssistant {
-  const map: Record<string, HassEntity> = {};
+function createHass(states: HassEntityState[]): HomeAssistant {
+  const map: Record<string, HassEntityState> = {};
   for (const e of states) map[e.entity_id] = e;
   return {
     states: map,

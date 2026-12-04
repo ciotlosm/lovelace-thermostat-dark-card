@@ -35,6 +35,12 @@ Releases are managed by [Release Please](https://github.com/googleapis/release-p
 
 You do NOT need to manually bump versions. Release Please handles `package.json` and `CHANGELOG.md`.
 
+A merge whose title has no bumping prefix opens no release PR, because there is no version to
+bump. That is on purpose: `chore:`, `docs:`, `refactor:` and dependency updates change nothing
+for the people who install the card. The code still ships -- with the next release that a `fix:`
+or `feat:` merge triggers, because the release is built from `main` at the moment the release PR
+is merged.
+
 ### Step 4: approve the held workflow run
 
 `release-please` creates its branch with `GITHUB_TOKEN`. GitHub holds the workflows that run on a branch
@@ -76,6 +82,7 @@ All PR titles and commits should follow [Conventional Commits](https://www.conve
 | `feat!:` | major | `feat!: remove legacy config options` |
 | `chore:` | none | `chore: update dependencies` |
 | `docs:` | none | `docs: update README` |
+| `refactor:` | none | `refactor: use the new entity state names` |
 
 ## How HACS Installs
 

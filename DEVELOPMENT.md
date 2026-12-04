@@ -225,7 +225,9 @@ sizing (`getCardSize()`). The card itself works on both.
 Releases are automated with [release-please](https://github.com/googleapis/release-please-action) via
 `.github/workflows/release.yml`. There is no version to tag:
 
-1. Merge the feature PR. release-please opens a `chore(main): release X.Y.Z` PR.
+1. Merge the feature PR. release-please opens a `chore(main): release X.Y.Z` PR. Only a merge
+   that bumps the version opens that PR; a `chore:`, `docs:` or `refactor:` merge opens none and
+   ships with the next release.
 2. Approve the held workflow run on that PR — see
    [Release Process](CONTRIBUTING.md#release-process) in CONTRIBUTING.md for why and how.
 3. Merge the release PR. The GitHub release is created and the built
