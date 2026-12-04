@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.7](https://github.com/ciotlosm/lovelace-thermostat-dark-card/compare/v3.0.6...v3.0.7) (2026-12-04)
+
+
+### Bug Fixes
+
+* correct the wording of the Simplified Chinese translation ([#431](https://github.com/ciotlosm/lovelace-thermostat-dark-card/issues/431)) ([63e263b](https://github.com/ciotlosm/lovelace-thermostat-dark-card/commit/63e263b5188036555c6c7ba4110928a8e557b310))
+
 ## [3.0.6](https://github.com/ciotlosm/lovelace-thermostat-dark-card/compare/v3.0.5...v3.0.6) (2026-11-28)
 
 

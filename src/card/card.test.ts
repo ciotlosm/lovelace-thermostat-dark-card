@@ -1,4 +1,4 @@
-import type { HassEntity } from 'home-assistant-js-websocket';
+import type { HassEntityState } from 'home-assistant-js-websocket';
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import type { ThermostatDial } from '../dial/dial';
 import type { HomeAssistant } from '../ha-types';
@@ -22,7 +22,7 @@ type FakeHass = HomeAssistant & { callService: CallService };
 function climateEntity(
   attributes: Record<string, unknown>,
   { state = 'heat', entityId = ENTITY_ID } = {},
-): HassEntity {
+): HassEntityState {
   return {
     entity_id: entityId,
     state,
@@ -39,8 +39,8 @@ function climateEntity(
   };
 }
 
-function createHass(...entities: HassEntity[]): FakeHass {
-  const states: Record<string, HassEntity> = {};
+function createHass(...entities: HassEntityState[]): FakeHass {
+  const states: Record<string, HassEntityState> = {};
   for (const entity of entities) states[entity.entity_id] = entity;
   return {
     states,
@@ -69,7 +69,7 @@ function dialOf(card: ThermostatDarkCard): ThermostatDial {
 }
 
 async function renderCard(
-  entity: HassEntity,
+  entity: HassEntityState,
   config: Partial<ThermostatCardConfig> = {},
   hass: FakeHass = createHass(entity),
 ) {
@@ -82,7 +82,7 @@ async function renderCard(
 }
 
 /** Home Assistant pushes a new state for an entity. */
-async function pushState(card: ThermostatDarkCard, entity: HassEntity): Promise<void> {
+async function pushState(card: ThermostatDarkCard, entity: HassEntityState): Promise<void> {
   card.hass = { ...card.hass, states: { ...card.hass.states, [entity.entity_id]: entity } };
   await flush();
 }
