@@ -1,8 +1,8 @@
-import type { HassEntity } from 'home-assistant-js-websocket';
+import type { HassEntityState } from 'home-assistant-js-websocket';
 import type { PropertyValues } from 'lit';
 
 export interface HomeAssistant {
-  states: Record<string, HassEntity>;
+  states: Record<string, HassEntityState>;
   callService(domain: string, service: string, data?: Record<string, unknown>): Promise<void>;
   language: string;
   /**

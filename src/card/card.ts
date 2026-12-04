@@ -1,4 +1,4 @@
-import type { HassEntity } from 'home-assistant-js-websocket';
+import type { HassEntityState } from 'home-assistant-js-websocket';
 import {
   type CSSResultGroup,
   css,
@@ -55,7 +55,7 @@ export class ThermostatDarkCard extends LitElement {
   private _queuedChange: SetTemperatureData | null = null;
   private _sending = false;
   /** The entity's state when the last answered call was made, to notice when it reports back. */
-  private _stateBeforeCall: HassEntity | null = null;
+  private _stateBeforeCall: HassEntityState | null = null;
   /**
    * How many times the HVAC mode of each entity has changed.
    *
