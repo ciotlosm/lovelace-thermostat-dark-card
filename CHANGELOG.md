@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.2.1](https://github.com/ciotlosm/lovelace-thermostat-dark-card/compare/v3.2.0...v3.2.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* upload the release asset even when release-please fails ([#440](https://github.com/ciotlosm/lovelace-thermostat-dark-card/issues/440)) ([6edb586](https://github.com/ciotlosm/lovelace-thermostat-dark-card/commit/6edb5860404ef24a7497b7d1267b0e489ea42520))
+
+
+### Miscellaneous Chores
+
+* make the release notes follow main ([#441](https://github.com/ciotlosm/lovelace-thermostat-dark-card/issues/441)) ([6e06711](https://github.com/ciotlosm/lovelace-thermostat-dark-card/commit/6e06711326b31fbf38998a3185827889b607feb3))
+
 ## [3.2.0](https://github.com/ciotlosm/lovelace-thermostat-dark-card/compare/v3.1.0...v3.2.0) (2026-12-05)
 
 
