@@ -4,8 +4,14 @@ import type { HassTheme, HomeAssistant, ThemeVars } from './ha-types';
  * The variables of a theme for the mode the dashboard is in.
  *
  * A theme holds the variables that are the same in every mode, plus the ones
- * that differ per mode. The mode that applies is the one of the dashboard:
- * the frontend resolves a theme of a card the same way.
+ * that differ per mode. The mode that applies is the one of the dashboard.
+ *
+ * This is what Home Assistant does with the theme of a card: it applies the
+ * mode of the dashboard and does not resolve the mode of the theme itself. A
+ * theme that has only a light mode on a dark dashboard therefore keeps its
+ * plain variables, not its light ones. Home Assistant resolves the mode per
+ * theme only for the theme of the whole dashboard, where a light-only theme
+ * turns the dashboard light.
  */
 export function themeVariables(theme: HassTheme, darkMode: boolean): ThemeVars {
   const mode = darkMode ? theme.modes?.dark : theme.modes?.light;

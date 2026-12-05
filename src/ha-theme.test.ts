@@ -14,6 +14,12 @@ const NORD: HomeAssistant['themes'] = {
     'Light only': {
       'primary-text-color': '#212121',
     },
+    'Light mode only': {
+      'primary-text-color': '#111111',
+      modes: {
+        light: { 'primary-text-color': '#222222' },
+      },
+    },
     'Both modes': {
       'primary-text-color': '#111111',
       modes: {
@@ -47,6 +53,17 @@ describe('themeVariables', () => {
   it('keeps the variables of the theme when it has no mode', () => {
     const vars = themeVariables(NORD.themes!['Light only'], true);
     expect(vars['primary-text-color']).toBe('#212121');
+  });
+
+  it('does not apply the light mode of a theme on a dark dashboard', () => {
+    // Home Assistant applies the mode of the dashboard to the theme of a
+    // card, and does not resolve the mode of the theme itself.
+    expect(themeVariables(NORD.themes!['Light mode only'], true)['primary-text-color']).toBe(
+      '#111111',
+    );
+    expect(themeVariables(NORD.themes!['Light mode only'], false)['primary-text-color']).toBe(
+      '#222222',
+    );
   });
 });
 
