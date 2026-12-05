@@ -12,6 +12,7 @@ import { keyed } from 'lit/directives/keyed.js';
 import { DEFAULT_CONFIG } from '../const';
 import type { ThermostatDial } from '../dial/dial';
 import type { TemperatureChange } from '../dial/dial-interaction';
+import { applyCardTheme } from '../ha-theme';
 import type { HomeAssistant } from '../ha-types';
 import { hasEntityChanged } from '../ha-types';
 import { localize, setLanguage } from '../localize/index';
@@ -102,6 +103,7 @@ export class ThermostatDarkCard extends LitElement {
             { name: 'show_preset_indicator', selector: { boolean: {} } },
           ],
         },
+        { name: 'theme', selector: { theme: {} } },
       ],
       computeLabel: (schema: { name: string }) => {
         const key = `editor_${schema.name}`;
@@ -155,6 +157,8 @@ export class ThermostatDarkCard extends LitElement {
     const oldHass = changedProps.get('hass') as HomeAssistant | undefined;
     if (oldHass && oldHass.themes?.darkMode !== this.hass.themes?.darkMode) return true;
     if (oldHass && oldHass.themes?.theme !== this.hass.themes?.theme) return true;
+    // A theme that was changed or added has new data, and the card applies it.
+    if (oldHass && oldHass.themes !== this.hass.themes) return true;
     return hasEntityChanged(
       this,
       changedProps,
@@ -166,6 +170,10 @@ export class ThermostatDarkCard extends LitElement {
 
   protected updated(changedProps: PropertyValues): void {
     super.updated(changedProps);
+    // A theme of the card's own wins over the theme of the dashboard.
+    if (this.hass && this._config) {
+      applyCardTheme(this, this.hass.themes, this._config.theme);
+    }
     if (!changedProps.has('hass')) return;
     // Look at the mode on every update, so a change of it is noticed even
     // when the mode comes back before the next change is sent.
