@@ -2,9 +2,9 @@
  * Skin system — one JSON file per skin in this folder.
  *
  * A skin is how the card draws itself. It is not the same thing as a Home
- * Assistant theme: the HA theme belongs to the dashboard, and the skin is the
- * card's own option (`skin:`). The `auto` skin is the one that follows the
- * HA theme.
+ * Assistant theme: a theme is a set of CSS variables (the dashboard has one,
+ * and a card can ask for its own with `theme:`), while the skin is the card's
+ * own option (`skin:`). The `auto` skin is the one that follows the theme.
  *
  * To add a new skin:
  * 1. Copy auto.json to <your-skin>.json (e.g. ocean.json, sunset.json)
