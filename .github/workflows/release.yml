@@ -17,8 +17,13 @@ jobs:
     steps:
       - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         id: release
+        # No `release-type` here on purpose: with that input the action builds
+        # its own configuration and ignores release-please-config.json, and the
+        # defaults leave the `docs`, `refactor` and `chore` commits out of the
+        # notes. The config file sets the release type, the tag format, the
+        # release branch and the sections of the notes.
         with:
-          release-type: node
+          config-file: release-please-config.json
 
   publish:
     needs: release-please
