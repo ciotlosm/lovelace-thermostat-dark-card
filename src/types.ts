@@ -11,8 +11,11 @@ export interface ThermostatCardConfig {
    */
   skin?: string;
   /**
-   * Home Assistant's card-level theme override. Home Assistant applies the
-   * theme's variables to the card; the card itself does not read this.
+   * A Home Assistant theme for this card alone.
+   *
+   * The card applies the variables of that theme to itself, so they win over
+   * the ones of the dashboard. A variable the theme does not define keeps the
+   * value the dashboard gives it.
    */
   theme?: string;
   // Dial behavior

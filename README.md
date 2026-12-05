@@ -139,6 +139,7 @@ These are available in the visual card editor:
 | `status_entity` | string | — | Entity whose state is shown as text above temperature |
 | `show_power_toggle` | boolean | `true` | Show power on/off button |
 | `show_preset_indicator` | boolean | `true` | Show preset mode icon |
+| `theme` | string | — | A Home Assistant theme for this card alone ([details](#skin-and-home-assistants-theme-option)) |
 | `pending` | number | `3` | Seconds after the last change before it is sent; `0` sends at once ([details](#when-a-change-reaches-home-assistant)) |
 | `edit_timeout` | number | `pending` | Seconds without a touch before the dial leaves edit mode; at least `pending` and 1 ([details](#when-a-change-reaches-home-assistant)) |
 
@@ -223,9 +224,9 @@ whenever you switch between light and dark.
 
 #### `skin:` and Home Assistant's `theme:` option
 
-Every Home Assistant card accepts a `theme:` option that overrides the theme for
-that card. That option belongs to Home Assistant, and this card does not read it
-— it only sets the skin. The two can be used together:
+A card can ask Home Assistant for a theme of its own, and this card does that
+for you: it sets the variables of that theme on itself, so they win over the
+ones of the dashboard. The two can be used together:
 
 ```yaml
 type: custom:thermostat-dark-card
@@ -234,12 +235,17 @@ skin: auto
 theme: Nord        # a Home Assistant theme
 ```
 
-Home Assistant applies the Nord theme to the card, and with `skin: auto` the
-dial picks up Nord's colors and repaints with its light/dark mode.
+The card takes the colors of the Nord theme — its background, its text color,
+its primary color — and leaves everything the theme does not define to the
+dashboard. The theme follows the light or dark mode of the dashboard, the way
+every other Home Assistant theme does.
+
+Only the variables of the theme are applied, the colors it names. The color
+palette Home Assistant derives from a primary color is not part of it.
 
 > **Migrating from 2.x.** The skin used to be called `theme:`. It is now called
-> `skin:`, so `theme:` is free for Home Assistant to use as its own card-level
-> theme option. Rename the option in your YAML:
+> `skin:`, so `theme:` is free for the theme of the card. Rename the option in
+> your YAML:
 >
 > ```yaml
 > # before
@@ -248,9 +254,9 @@ dial picks up Nord's colors and repaints with its light/dark mode.
 > skin: light
 > ```
 >
-> The card does not read `theme:` at all any more. A leftover `theme: light` is
-> treated by Home Assistant as a theme named "light", which does not exist, and
-> the card falls back to the default `auto` skin.
+> The card does not read `theme:` as a skin any more. A leftover `theme: light`
+> asks for a theme named "light", which does not exist: the card says so in the
+> console and keeps the theme of the dashboard.
 
 Transparent skin example with a room photo:
 
