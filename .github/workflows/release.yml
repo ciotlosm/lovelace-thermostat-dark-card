@@ -14,9 +14,6 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
       - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         id: release
@@ -25,7 +22,12 @@ jobs:
 
   publish:
     needs: release-please
-    if: ${{ needs.release-please.outputs.release_created }}
+    # The upload does not wait for release-please to succeed. Release Please
+    # creates the release before it finishes, and it can still fail after
+    # that point -- on the comment it adds to the release pull request, for
+    # instance. That must not cost us the asset: a release without it has no
+    # file to install.
+    if: ${{ always() && needs.release-please.result != 'cancelled' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -35,6 +37,9 @@ jobs:
           # Nothing here pushes with git, so the token does not need to stay
           # in .git/config for the rest of the job.
           persist-credentials: false
+          # The version before this push tells whether this push published a
+          # release, and that is the commit before the release pull request.
+          fetch-depth: 0
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -47,7 +52,22 @@ jobs:
           # nothing.
           package-manager-cache: false
 
+      - name: Find the release of this push
+        id: release
+        run: |
+          VERSION=$(jq -r .version package.json)
+          PREVIOUS=$(git show HEAD^:package.json | jq -r .version)
+          if [ "$VERSION" = "$PREVIOUS" ]; then
+            echo "This push did not publish a release."
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "This push published $VERSION."
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Install dependencies
+        if: steps.release.outputs.published == 'true'
         # --ignore-scripts: nothing in the lock file needs an install script
         # (only fsevents, which is optional and macOS-only), and an install
         # script from a compromised package would run with a token that can
@@ -55,9 +75,11 @@ jobs:
         run: npm ci --ignore-scripts
 
       - name: Build
+        if: steps.release.outputs.published == 'true'
         run: npm run build
 
       - name: Upload release asset
+        if: steps.release.outputs.published == 'true'
         # The runner has gh built in, so no third-party action with a token
         # that can write releases is needed here.
         #
@@ -66,7 +88,7 @@ jobs:
         # job starts. Wait for the release instead of racing it.
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.release-please.outputs.tag_name }}
+          TAG: ${{ steps.release.outputs.tag }}
         run: |
           for _ in $(seq 1 60); do
             if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
@@ -91,14 +113,13 @@ jobs:
     # It therefore has to run after the asset has been uploaded, otherwise it
     # races the upload and fails with
     # "Repository structure for refs/heads/main is not compliant".
-    # `publish` is skipped when the push does not publish a release; the
-    # latest release still carries its asset, so the check is valid then.
+    # The publish job does nothing when the push did not publish a release;
+    # the latest release still carries its asset, so the check is valid then.
     #
     # The token of this job is read-only: the check only reads the repository
     # and its releases.
     if: >-
       always() &&
-      needs.release-please.result == 'success' &&
       (needs.publish.result == 'success' || needs.publish.result == 'skipped')
     runs-on: ubuntu-latest
     permissions:
