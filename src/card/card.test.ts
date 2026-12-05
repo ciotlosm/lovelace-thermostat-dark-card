@@ -1091,3 +1091,49 @@ describe('thermostat-dark-card and the power button', () => {
     expect(dial().shadowRoot?.querySelector('.dial-power')).not.toBeNull();
   });
 });
+
+describe('thermostat-dark-card and a theme of its own', () => {
+  /** A Home Assistant with the themes the card can ask for. */
+  function hassWithThemes(darkMode = false): FakeHass {
+    return {
+      ...createHass(climateEntity({ temperature: 70 })),
+      themes: {
+        darkMode,
+        theme: 'default',
+        themes: {
+          Nord: {
+            'primary-text-color': darkMode ? '#eceff4' : '#2e3440',
+            'card-background-color': '#3b4252',
+          },
+        },
+      },
+    };
+  }
+
+  it('applies the theme of the card to itself', async () => {
+    const { card } = await renderCard(
+      climateEntity({ temperature: 70 }),
+      { theme: 'Nord' },
+      hassWithThemes(),
+    );
+
+    expect(card.style.getPropertyValue('--primary-text-color')).toBe('#2e3440');
+    expect(card.style.getPropertyValue('--card-background-color')).toBe('#3b4252');
+  });
+
+  it('follows the dark mode of the dashboard', async () => {
+    const { card } = await renderCard(
+      climateEntity({ temperature: 70 }),
+      { theme: 'Nord' },
+      hassWithThemes(true),
+    );
+
+    expect(card.style.getPropertyValue('--primary-text-color')).toBe('#eceff4');
+  });
+
+  it('leaves the theme of the dashboard alone without a theme of its own', async () => {
+    const { card } = await renderCard(climateEntity({ temperature: 70 }), {}, hassWithThemes());
+
+    expect(card.style.getPropertyValue('--primary-text-color')).toBe('');
+  });
+});

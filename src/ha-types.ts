@@ -1,6 +1,31 @@
 import type { HassEntityState } from 'home-assistant-js-websocket';
 import type { PropertyValues } from 'lit';
 
+/**
+ * The variables of a theme: the name of a CSS variable (without the `--`) and
+ * the value it gets.
+ */
+export interface ThemeVars {
+  [key: string]: string;
+}
+
+/**
+ * One theme of Home Assistant.
+ *
+ * A theme is a flat list of variables, plus the variables that differ between
+ * light and dark mode. The frontend applies the theme of the dashboard to the
+ * page; a card applies a theme of its own to itself.
+ */
+export interface HassTheme {
+  /** The variables that differ between light and dark mode. */
+  modes?: {
+    light?: ThemeVars;
+    dark?: ThemeVars;
+  };
+  /** Every other variable of the theme. */
+  [key: string]: unknown;
+}
+
 export interface HomeAssistant {
   states: Record<string, HassEntityState>;
   callService(domain: string, service: string, data?: Record<string, unknown>): Promise<void>;
@@ -18,6 +43,8 @@ export interface HomeAssistant {
     theme?: string;
     default_theme?: string;
     default_dark_theme?: string | null;
+    /** Every theme Home Assistant knows, by name. */
+    themes?: Record<string, HassTheme>;
   };
 }
 
