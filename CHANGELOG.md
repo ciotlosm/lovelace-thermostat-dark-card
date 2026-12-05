@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.2.0](https://github.com/ciotlosm/lovelace-thermostat-dark-card/compare/v3.1.0...v3.2.0) (2026-12-05)
+
+
+### Features
+
+* apply a Home Assistant theme to the card itself ([#436](https://github.com/ciotlosm/lovelace-thermostat-dark-card/issues/436)) ([eb7b4c7](https://github.com/ciotlosm/lovelace-thermostat-dark-card/commit/eb7b4c785aa2e9946a533567608e8fe310ea4d98))
+
 ## [3.1.0](https://github.com/ciotlosm/lovelace-thermostat-dark-card/compare/v3.0.7...v3.1.0) (2026-12-04)
 
 
