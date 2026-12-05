@@ -140,15 +140,19 @@ hidden the "structure" check that appeared recently.
 
 Version is managed **only** in `package.json`. It's injected at build time via Vite — no need to update `src/const.ts`.
 
-Version bumps happen automatically on PR merge based on labels:
+Version bumps happen automatically on PR merge, and they follow the **type of the commit**, not a
+label — see [Conventional Commits](#conventional-commits) above:
 
-| Label | When to use | Example |
-|-------|------------|---------|
-| `patch` (default) | Bug fixes, tweaks, docs | Fix rounding, adjust position |
-| `minor` | New features, new config options | Add readonly mode, new theme |
-| `major` | Breaking changes | Config format change, removed options |
+| Commit type | Bump | Example |
+|-------------|------|---------|
+| `fix:` | patch | Fix rounding, adjust position |
+| `feat:` | minor | Add readonly mode, a new skin |
+| `feat!:` or `BREAKING CHANGE:` | major | Config format change, removed options |
+| `chore:`, `docs:`, `refactor:` | none | Tidy up, correct the wording |
 
-The `label.yml` workflow auto-suggests a label based on file changes, but you can override it manually.
+Release Please opens the release PR with the version bump and the changelog; merging it publishes
+the release. The `patch`, `minor` and `major` labels on a pull request are only a summary of the
+same thing — nothing in the release flow reads them.
 
 ## For AI Agents
 
