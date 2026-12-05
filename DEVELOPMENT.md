@@ -47,8 +47,9 @@ npm run preview
 
 The demo lets you test the card without Home Assistant — skin, HVAC state, temperatures, dual mode,
 presets and read-only mode. It does not cover every option: the power toggle, the preset indicator, the
-color and preset-icon overrides, the status text entity, the external temperature sensor, the send
-delay (`pending`) and the expert rendering options are only exercised in a real Home Assistant.
+color and preset-icon overrides, the status text entity, the external temperature sensor, the card
+theme (`theme:`), the send delay (`pending`) and the expert rendering options are only exercised in
+a real Home Assistant.
 
 The dial never changes its own setpoint properties. It fires `temperature-changed` and keeps
 showing the user's value until its owner calls `changeSettled()` (or `cancelEditing()` if the
@@ -61,7 +62,8 @@ same.
 
 It drives two independent layers: the **Home Assistant theme** (light/dark, which sets
 the page background and the CSS variables the card reads) and the **card skin**
-(which sets how the dial draws itself).
+(which sets how the dial draws itself). The card can also have a theme of its own,
+but that needs a real Home Assistant to hand out the themes.
 
 A second page, `http://localhost:4000/theme-preview.html`, renders the card in
 every skin under a simulated Home Assistant dashboard, with a light/dark switch.
@@ -138,6 +140,44 @@ per-mode flag, so a skin can do one thing in light and another in dark. The
 flag is off unless a skin asks for it, and the `dark` and `light` skins leave
 it off, so they keep their solid disc.
 
+### Card Themes
+
+The card can ask Home Assistant for a theme of its own with the `theme:` option.
+`src/ha-theme.ts` does that: it looks the theme up in `hass.themes.themes`,
+resolves the variables for the current mode, and sets them on the card element.
+Being on the card, they win over the theme of the dashboard and cascade into the
+shadow DOM.
+
+Home Assistant applies the theme of a card inside every built-in card, so a
+custom card never got one. The card does it itself instead, the way the
+frontend does it:
+
+- The variables of the theme are set as they are, with the `--` in front of
+  their name.
+- The variables of the mode the dashboard is in are used: the plain ones of the
+  theme, plus `modes.light` or `modes.dark`.
+- The `rgb` form of a hex color is set next to it (`--rgb-primary-color`), the
+  way the frontend writes it, so `rgba(var(--rgb-primary-color), 0.5)` works.
+- A variable the theme does not define keeps the value the dashboard gives it.
+- Removing the option, or naming a theme that does not exist, takes the
+  variables off again. A theme that does not exist is reported in the console,
+  once.
+
+The mode is the one of the dashboard (`hass.themes.darkMode`), the same one the
+skins use. Home Assistant resolves the mode per theme only for the theme of
+the whole dashboard, where a light-only theme turns the dashboard light; the
+theme of a card follows the dashboard. Keep it that way — a card that switched
+modes on its own would no longer match the dashboard it sits on.
+
+The card does not apply the palette Home Assistant derives from a primary color,
+and it does not apply the color the user picked in **Profile → Theme**. Both
+need the color machinery of the frontend, and the card does not use those
+variables.
+
+A theme changes the colors the dial reads, not the design: the state colors
+(orange, blue, yellow) stay the card's own, and a fixed skin (`dark`, `light`)
+keeps every color it hardcodes.
+
 ## Project Structure
 
 ```
@@ -159,6 +199,7 @@ src/
 │   ├── index.ts         # Skin loading and token resolution
 │   └── *.json           # One file per skin
 ├── const.ts             # Constants and defaults
+├── ha-theme.ts          # Applying a Home Assistant theme to the card
 ├── ha-types.ts          # Home Assistant type definitions
 ├── thermostat-dark-card.ts  # Entry point (registers card)
 └── types.ts             # TypeScript interfaces
