@@ -24,22 +24,26 @@ Releases are managed by [Release Please](https://github.com/googleapis/release-p
    - fix: ... → patch bump
    - feat: ... → minor bump
    - feat!: ... or BREAKING CHANGE: → major bump
-   - chore: ... → no version bump
+   - chore:, docs:, refactor: ... → patch bump
 2. Merge PR to main
 3. Release Please creates/updates a "Release PR" with version bump + changelog
 4. Approve the held workflow run on the Release PR
 5. Merge the Release PR
 6. GitHub Release is created → release workflow uploads the JS asset
 7. HACS sees the new release
+
+The release PR follows `main`. Every merge updates it: its notes list every pull request merged
+since the last release, and its version is the bump those pull requests call for. So you can
+merge whatever you like while it is open -- the release PR keeps up -- and merge it when you
+want to publish. Nothing reaches a release that is not in its notes.
 ```
 
 You do NOT need to manually bump versions. Release Please handles `package.json` and `CHANGELOG.md`.
 
-A merge whose title has no bumping prefix opens no release PR, because there is no version to
-bump. That is on purpose: `chore:`, `docs:`, `refactor:` and dependency updates change nothing
-for the people who install the card. The code still ships -- with the next release that a `fix:`
-or `feat:` merge triggers, because the release is built from `main` at the moment the release PR
-is merged.
+Every merge ends up in the notes, whatever prefix it carries: `chore:`, `docs:`, `refactor:` and
+dependency updates get their own section and a patch bump. That is on purpose -- the notes describe
+exactly what a release contains, so the release and its notes cannot drift apart. The sections and
+the tag format are set in `release-please-config.json`, which the Release workflow reads.
 
 ### Step 4: approve the held workflow run
 
@@ -80,9 +84,13 @@ All PR titles and commits should follow [Conventional Commits](https://www.conve
 | `fix:` | patch | `fix: rounding error in temperature display` |
 | `feat:` | minor | `feat: add status entity display` |
 | `feat!:` | major | `feat!: remove legacy config options` |
-| `chore:` | none | `chore: update dependencies` |
-| `docs:` | none | `docs: update README` |
-| `refactor:` | none | `refactor: use the new entity state names` |
+| `chore:` | patch | `chore: update dependencies` |
+| `docs:` | patch | `docs: update README` |
+| `refactor:` | patch | `refactor: use the new entity state names` |
+| `perf:`, `ci:`, `test:`, `build:`, `style:`, `revert:` | patch | `perf: dial renders fewer nodes` |
+
+Every prefix ends up in the notes of the next release, so the type decides the version and
+nothing is left out. The sections are set in `release-please-config.json`.
 
 ## How HACS Installs
 
@@ -148,7 +156,12 @@ label — see [Conventional Commits](#conventional-commits) above:
 | `fix:` | patch | Fix rounding, adjust position |
 | `feat:` | minor | Add readonly mode, a new skin |
 | `feat!:` or `BREAKING CHANGE:` | major | Config format change, removed options |
-| `chore:`, `docs:`, `refactor:` | none | Tidy up, correct the wording |
+| `chore:`, `docs:`, `refactor:` | patch | Tidy up, correct the wording |
+
+Every merge is listed in the notes of the next release, so every merge opens or updates the
+release PR, and every merge bumps the version by at least a patch. The release PR follows `main`:
+merge more pull requests while it is open and its version and its notes keep up, so merging it
+publishes exactly what its notes say.
 
 Release Please opens the release PR with the version bump and the changelog; merging it publishes
 the release. The `patch`, `minor` and `major` labels on a pull request are only a summary of the
@@ -165,7 +178,7 @@ If you are an AI agent contributing to this repo:
    - `fix:` for bug fixes (patch)
    - `feat:` for new features (minor)
    - `feat!:` for breaking changes (major)
-   - `chore:` for maintenance (no release)
+   - `chore:` for maintenance (patch)
 5. **Do not bump version manually** — Release Please handles it
 6. **Do not create releases** — they're automatic via Release PR
 7. **Run `npx tsc --noEmit`, `npm test` and `npm run build`** before committing to verify no errors
