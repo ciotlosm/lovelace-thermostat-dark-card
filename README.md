@@ -169,7 +169,7 @@ Internal rendering parameters — changing these may break the dial appearance:
 ### Skins
 
 A skin is how the card draws itself. It is not the same thing as a Home
-Assistant theme — see [Two themes, not one](#two-themes-not-one) below.
+Assistant theme — see [Three layers: theme, card theme, skin](#three-layers-theme-card-theme-skin) below.
 
 | Skin | Behaviour |
 |------|-----------|
@@ -208,19 +208,20 @@ wall tablet. Use `light` if you want the solid orange disc on a light dashboard.
 
 ![Skins on a light and a dark dashboard](docs/theme-comparison.png)
 
-#### Two themes, not one
+#### Three layers: theme, card theme, skin
 
-There are two independent things in play, and it is worth keeping them apart:
+There are three independent things in play, and it is worth keeping them apart:
 
 | | What it controls | Where you set it |
 |---|---|---|
 | **Home Assistant theme** | The whole dashboard — page background, card surface, text colors | Home Assistant, **Profile → Theme** |
+| **Card theme** | The same variables, for this card alone | This card's `theme:` option |
 | **Card skin** | How the dial itself is drawn | This card's `skin:` option |
 
 The card skin only ever repaints the dial. It never changes the dashboard around
 it, and the Home Assistant theme never overrides a fixed skin. The `auto` skin is
-the one that links the two: it reads the Home Assistant theme and repaints
-whenever you switch between light and dark.
+the one that links them: it reads the theme variables and repaints whenever you
+switch between light and dark.
 
 #### `skin:` and Home Assistant's `theme:` option
 
@@ -236,9 +237,14 @@ theme: Nord        # a Home Assistant theme
 ```
 
 The card takes the colors of the Nord theme — its background, its text color,
-its primary color — and leaves everything the theme does not define to the
-dashboard. The theme follows the light or dark mode of the dashboard, the way
-every other Home Assistant theme does.
+its secondary text color, its success and error colors — and leaves everything
+the theme does not define to the dashboard. The theme follows the light or dark
+mode of the dashboard, the way every other Home Assistant theme does.
+
+A theme changes the colors, not the design. The state colors of the dial —
+orange for heating, blue for cooling — stay the card's own, and the `dark` and
+`light` skins keep every color they hardcode. The surface around the dial does
+follow the theme, because that is the card's background and not the skin's.
 
 Only the variables of the theme are applied, the colors it names. The color
 palette Home Assistant derives from a primary color is not part of it.
@@ -382,6 +388,8 @@ The card follows Home Assistant's rules for climate entities:
   boost, a sun for comfort and a person for activity
 - **Theme-aware** — The default `auto` skin follows the Home Assistant theme: your colors,
   your light or dark mode, repainted the moment you switch
+- **A theme of its own** — Point the card at a Home Assistant theme with `theme:`, and it uses
+  that theme's colors on that card alone
 - **More-info dialog** — Long-press (mobile) or right-click (desktop) opens the HA entity dialog
 - **Responsive** — Scales to fit any card size
 
