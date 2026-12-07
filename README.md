@@ -199,16 +199,10 @@ Assistant theme — see [Three layers: theme, card theme, skin](#three-layers-th
 | `transparent` | No disc background, so the card background shows through. Text and ticks follow the Home Assistant theme |
 | `glassy` | Like `transparent`, with a cyan accent for the active arc |
 
-**The default skin follows your dashboard**
+**The default skin follows your dashboard; the others do not**
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/ciotlosm/lovelace-thermostat-dark-card/main/docs/skins-auto.png" alt="The auto skin on a light and on a dark dashboard" width="480">
-</p>
-
-**The other skins look the same on every dashboard**
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/ciotlosm/lovelace-thermostat-dark-card/main/docs/skins-fixed.png" alt="The dark, light, transparent and glassy skins" width="640">
+  <img src="https://raw.githubusercontent.com/ciotlosm/lovelace-thermostat-dark-card/main/docs/theme-comparison.png" alt="The default skin on a light and a dark dashboard, and the four fixed skins" width="480">
 </p>
 
 `dark` and `light` hardcode every color. `transparent` and `glassy` draw no disc,
@@ -240,10 +234,6 @@ Where the state color lands depends on the mode:
 The `dark` and `light` skins ignore the Home Assistant theme on purpose: they
 look the same everywhere, which is what you want when a card sits on a shared
 wall tablet. Use `light` if you want the solid orange disc on a light dashboard.
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/ciotlosm/lovelace-thermostat-dark-card/main/docs/theme-comparison.png" alt="The auto skin before and after 3.0 — on a light dashboard the state color moved from the disc to the number" width="480">
-</p>
 
 #### Three layers: theme, card theme, skin
 
