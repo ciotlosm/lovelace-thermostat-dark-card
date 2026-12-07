@@ -1,5 +1,6 @@
 import type { HassEntityState } from 'home-assistant-js-websocket';
 import type { PropertyValues } from 'lit';
+import type { RegistryEntity } from './discovery';
 
 /**
  * The variables of a theme: the name of a CSS variable (without the `--`) and
@@ -30,6 +31,16 @@ export interface HomeAssistant {
   states: Record<string, HassEntityState>;
   callService(domain: string, service: string, data?: Record<string, unknown>): Promise<void>;
   language: string;
+  /**
+   * The entity registry, as the frontend keeps it.
+   *
+   * The card reads it to find the battery, the valve and the door or window
+   * contact that belong to the thermostat, so that most cards have nothing to
+   * configure. Optional, so a frontend that does not offer it — or the
+   * standalone demo — leaves the card with the entities of its configuration
+   * alone.
+   */
+  entities?: Record<string, RegistryEntity>;
   /**
    * The frontend's theme state.
    *

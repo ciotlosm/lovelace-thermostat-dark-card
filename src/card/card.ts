@@ -12,11 +12,13 @@ import { keyed } from 'lit/directives/keyed.js';
 import { DEFAULT_CONFIG } from '../const';
 import type { ThermostatDial } from '../dial/dial';
 import type { TemperatureChange } from '../dial/dial-interaction';
+import { discoverEntityIds } from '../discovery';
 import { applyCardTheme } from '../ha-theme';
 import type { HomeAssistant } from '../ha-types';
 import { hasEntityChanged } from '../ha-types';
 import { localize, setLanguage } from '../localize/index';
 import { AUTO_SKIN, getAvailableSkins, isSkinName } from '../skins/index';
+import { badgesFor, dialBadges } from '../sensors';
 import {
   canTogglePower,
   type HvacAction,
@@ -67,6 +69,13 @@ export class ThermostatDarkCard extends LitElement {
    * changed and came back before the change was sent.
    */
   private _hvacModeVersions = new Map<string, { mode: string | null; version: number }>();
+  /** What the last search for the entities of the thermostat found, and what it read. */
+  private _discovered: {
+    config: unknown;
+    registry: unknown;
+    states: unknown;
+    ids: string[];
+  } | null = null;
 
   public static getConfigForm() {
     return {
@@ -92,6 +101,33 @@ export class ThermostatDarkCard extends LitElement {
         },
         { name: 'ambient_temperature', selector: { entity: { domain: 'sensor' } } },
         { name: 'status_entity', selector: { entity: { domain: ['sensor', 'input_text'] } } },
+        {
+          name: 'entities',
+          selector: {
+            entity: {
+              multiple: true,
+              filter: [
+                { domain: ['valve', 'sensor', 'binary_sensor'] },
+                { device_class: 'battery' },
+                { device_class: ['door', 'window', 'opening', 'garage_door'] },
+              ],
+            },
+          },
+        },
+        { name: 'auto_entities', selector: { boolean: {} } },
+        {
+          name: 'badges',
+          selector: {
+            select: {
+              mode: 'dropdown',
+              options: [
+                { value: 'auto', label: localize('editor_badges_auto') },
+                { value: 'always', label: localize('editor_badges_always') },
+                { value: 'off', label: localize('editor_badges_off') },
+              ],
+            },
+          },
+        },
         {
           type: 'grid',
           name: '',
@@ -160,13 +196,53 @@ export class ThermostatDarkCard extends LitElement {
     if (oldHass && oldHass.themes?.theme !== this.hass.themes?.theme) return true;
     // A theme that was changed or added has new data, and the card applies it.
     if (oldHass && oldHass.themes !== this.hass.themes) return true;
+    // A change of the entity registry can bring a badge in or take one away.
+    if (oldHass && oldHass.entities !== this.hass.entities) return true;
     return hasEntityChanged(
       this,
       changedProps,
       this._config.entity,
       this._config.ambient_temperature,
       this._config.status_entity,
+      // The entities the card shows next to the dial are read on every
+      // update, so a change of any of them has to repaint the card.
+      ...this._badgeEntityIds(),
     );
+  }
+
+  /**
+   * The entities the card shows next to the dial.
+   *
+   * The ones the card finds on the thermostat's own device come first, unless
+   * the search was turned off; the ones of `entities` follow, in the order they
+   * were configured. An entity that is both found and configured is drawn once.
+   *
+   * The search walks the whole registry, so the result is kept for as long as
+   * the configuration, the registry and the states it was made from are the
+   * same ones.
+   */
+  private _badgeEntityIds(): string[] {
+    const config = this._config;
+    const registry = this.hass?.entities;
+    const states = this.hass?.states;
+    const found = this._discovered;
+    if (
+      found &&
+      found.config === config &&
+      found.registry === registry &&
+      found.states === states
+    ) {
+      return found.ids;
+    }
+    const ids: string[] = [];
+    if (config.auto_entities !== false) {
+      ids.push(...discoverEntityIds({ states: states ?? {}, entities: registry }, config.entity));
+    }
+    for (const entityId of config.entities ?? []) {
+      if (!ids.includes(entityId)) ids.push(entityId);
+    }
+    this._discovered = { config, registry, states, ids };
+    return ids;
   }
 
   protected updated(changedProps: PropertyValues): void {
@@ -238,6 +314,13 @@ export class ThermostatDarkCard extends LitElement {
         ? ''
         : (this._config.name ?? (attrs.friendly_name as string) ?? '');
 
+    // The entities the card knows about, and the ones the dial draws out of
+    // them: the dial shows only what needs attention.
+    const shownBadges = dialBadges(
+      badgesFor(this.hass.states, this._badgeEntityIds()),
+      this._config.badges ?? 'auto',
+    );
+
     return html`
       <ha-card>
         ${name ? html`<div class="card-title">${name}</div>` : ''}
@@ -264,6 +347,7 @@ export class ThermostatDarkCard extends LitElement {
           .show_power_toggle=${showPowerToggle}
           .show_preset_indicator=${this._config.show_preset_indicator ?? true}
           .show_current_as_primary=${this._config.show_current_as_primary ?? true}
+          .badges=${shownBadges}
           .readonly=${this._config.readonly ?? false}
           .setpoint_readonly=${setpointReadonly}
           .skin=${this._config.skin}
@@ -500,6 +584,7 @@ export class ThermostatDarkCard extends LitElement {
         padding: 16px;
         color: var(--error-color);
       }
+
     `;
   }
 }

@@ -1,5 +1,6 @@
 import { html, LitElement, type PropertyValues, svg, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { ICON_PATHS } from '../icons';
 import { localize } from '../localize/index';
 import {
   type SkinMode,
@@ -8,6 +9,7 @@ import {
   skinHasStateText,
   skinToStyle,
 } from '../skins/index';
+import type { SensorBadge } from '../sensors';
 import type { HvacAction, SetpointKind } from '../types';
 import { renderRing } from './dial-arc';
 import {
@@ -36,6 +38,25 @@ import { formatTemperature } from './temperature-format';
  * grown to compensate (see `_chevronTapSize`).
  */
 const MIN_TOUCH_TARGET_PX = 44;
+
+/**
+ * The size of the value text of a badge, by how long the value is.
+ *
+ * The corner of the dial holds the value beside its badge, and the room it
+ * has runs out before the disc does — so a longer value is written smaller
+ * rather than allowed to reach over the round face.
+ *
+ * The size is a share of the drawing the dial is drawn in, so a badge looks
+ * the same whatever the size of that drawing is: the circle and the text
+ * next to it grow and shrink together.
+ */
+function badgeFontSize(value: string, diameter: number): number {
+  const base = value.length <= 3 ? 16 : value.length <= 5 ? 14 : 12;
+  return (base * diameter) / BADGE_REFERENCE_SIZE;
+}
+
+/** The drawing the badge sizes are written for — the size the dial uses. */
+const BADGE_REFERENCE_SIZE = 400;
 
 /**
  * How far the pointer must travel (in CSS pixels) before a gesture on the ring
@@ -107,6 +128,8 @@ export class ThermostatDial extends LitElement implements InteractionHost {
    * user is changing.
    */
   @property({ type: Boolean }) show_current_as_primary = true;
+  /** The badges drawn next to the middle of the dial. */
+  @property({ attribute: false }) badges: SensorBadge[] = [];
   @property({ type: Boolean }) readonly = false;
   /**
    * Whether the setpoint can be changed at all.
@@ -385,6 +408,7 @@ export class ThermostatDial extends LitElement implements InteractionHost {
           ${renderRing(r)}
           ${this._renderRingLabels()}
           ${this._renderCenter()}
+          ${this._renderBadges()}
           ${this._renderIndicators()}
           ${this.editing && !this.setpoint_readonly ? this._renderControls() : ''}
         </svg>
@@ -862,8 +886,6 @@ export class ThermostatDial extends LitElement implements InteractionHost {
     const powerWidth = 24 * powerScale;
     const powerX = r - powerWidth / 2;
     const powerY = this.diameter - powerWidth - r * 0.05;
-    const powerPath =
-      'M16.56,5.44L15.11,6.89C16.84,7.94 18,9.83 18,12A6,6 0 0,1 12,18A6,6 0 0,1 6,12C6,9.83 7.16,7.94 8.88,6.88L7.44,5.44C5.36,6.88 4,9.28 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12C20,9.28 18.64,6.88 16.56,5.44M13,3H11V13H13';
 
     // Thermometer outline icon (shown in edit mode instead of power)
     const thermoScale = r / 87;
@@ -898,7 +920,7 @@ export class ThermostatDial extends LitElement implements InteractionHost {
                 fill="transparent"
               />
               <path
-                d=${powerPath}
+                d=${ICON_PATHS.power}
                 transform="translate(${powerX}, ${powerY}) scale(${powerScale})"
               />
             </g>
@@ -910,6 +932,69 @@ export class ThermostatDial extends LitElement implements InteractionHost {
           `
             : ''
         }
+      </g>
+    `;
+  }
+
+  /**
+   * The badges in the corners of the dial.
+   *
+   * The dial is a circle drawn in a square, so the corners of the square are
+   * empty — the badges sit there, outside the round dial.
+   *
+   * A badge is a circle with its value beside it, not under it: the corner of
+   * the square is wide but shallow, so a value under the circle would reach
+   * over the disc. Beside it, the value has the whole width of the corner.
+   *
+   * The icon sits in the corner itself and the value towards the middle, so
+   * the four corners are mirror images of one another.
+   *
+   * A badge that wants attention — an open door, a battery that is low — is
+   * drawn in the warning color of the theme.
+   */
+  private _renderBadges(): TemplateResult {
+    const badges = this.badges;
+    if (!badges.length) return svg``;
+    const diameter = this.diameter;
+    const inset = diameter * 0.02;
+    const radius = diameter * 0.035;
+    const iconScale = (radius * 1.5) / 24;
+    const gap = diameter * 0.012;
+    // The corners of the square, in reading order.
+    const corners = [
+      { left: true, top: true },
+      { left: false, top: true },
+      { left: true, top: false },
+      { left: false, top: false },
+    ];
+
+    return svg`
+      <g class="dial-badges">
+        ${badges.map((badge, index) => {
+          const corner = corners[index % corners.length];
+          const cx = corner.left ? inset + radius : diameter - inset - radius;
+          const cy = corner.top ? inset + radius : diameter - inset - radius;
+          const iconX = cx - (24 * iconScale) / 2;
+          const iconY = cy - (24 * iconScale) / 2;
+          const fontSize = badgeFontSize(badge.value, diameter);
+          return svg`
+            <g class="dial-badge ${badge.alert ? 'dial-badge--alert' : ''}">
+              <circle cx=${cx} cy=${cy} r=${radius} class="dial-badge__disc" />
+              <path
+                d=${badge.icon}
+                class="dial-badge__icon"
+                transform="translate(${iconX}, ${iconY}) scale(${iconScale})"
+              />
+              <text
+                x=${corner.left ? cx + radius + gap : cx - radius - gap}
+                y=${cy + fontSize * 0.36}
+                font-size=${fontSize}
+                text-anchor=${corner.left ? 'start' : 'end'}
+                class="dial-badge__value"
+              >${badge.value}</text>
+            </g>
+          `;
+        })}
       </g>
     `;
   }
@@ -1015,6 +1100,7 @@ export class ThermostatDial extends LitElement implements InteractionHost {
     }
     const target = e.target as SVGElement;
     if (target.closest('.dial-power') || target.closest('.dial-chevron')) return;
+    if (target.closest('.dial-detail')) return;
     if (!this.editing) {
       this._interaction.enterEditMode();
     }
@@ -1072,6 +1158,7 @@ export class ThermostatDial extends LitElement implements InteractionHost {
     // guard an arrow tap also jumps the temperature to the tapped angle.
     const target = e.target as SVGElement;
     if (target.closest('.dial-power') || target.closest('.dial-chevron')) return;
+    if (target.closest('.dial-detail')) return;
 
     // The gesture has to start on the ring itself.
     if (this._pointerToTemperature(e) === null) return;

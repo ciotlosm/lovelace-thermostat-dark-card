@@ -33,6 +33,11 @@ export const dialStyles = css`
     --dial-path-active-large-color: rgba(255, 255, 255, 1);
     --dial-leaf-color: #13eb13;
     --dial-toggle-color: rgba(255, 255, 255, 0.75);
+    /* The badges in the corners sit on the card, not on the disc, so they
+       carry their own colors: a soft tint of the text color behind the icon,
+       and the text color on it. */
+    --dial-badge-background: rgba(128, 128, 128, 0.28);
+    --dial-badge-icon: var(--dial-text-color);
     /* The warning sign stands for a missing temperature. It follows the Home
        Assistant theme's error color unless the skin sets its own. */
     --dial-warning-color: var(--error-color, #db4437);
@@ -233,5 +238,26 @@ export const dialStyles = css`
   }
   .dial-thermo--visible {
     opacity: 1;
+  }
+
+  /* Badges in the corners of the dial — a valve that is open a part of the
+     way, a battery, a door that stands open. They sit on the card rather than
+     on the disc, so they carry their own background. */
+  .dial-badge__disc {
+    fill: var(--dial-badge-background);
+  }
+  .dial-badge__icon {
+    fill: var(--dial-badge-icon);
+  }
+  .dial-badge--alert .dial-badge__disc {
+    fill: var(--dial-warning-color);
+  }
+  .dial-badge--alert .dial-badge__icon {
+    fill: #fff;
+  }
+  .dial-badge__value {
+    fill: var(--dial-text-color);
+    font-weight: bold;
+    opacity: 0.9;
   }
 `;

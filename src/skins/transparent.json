@@ -10,6 +10,8 @@
   "dial-path-active-large-color": "var(--primary-text-color, #212121)",
   "dial-leaf-color": "var(--success-color, #0a8f0a)",
   "dial-toggle-color": "var(--secondary-text-color, #757575)",
+  "dial-badge-background": "color-mix(in srgb, var(--primary-text-color, #212121) 14%, transparent)",
+  "dial-badge-icon": "var(--primary-text-color, #212121)",
   "dial-warning-color": "var(--error-color, #db4437)",
   "colored-ticks": "true"
 }
