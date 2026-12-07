@@ -142,15 +142,18 @@ export const dialStyles = css`
     transition: opacity 0.3s ease;
   }
 
-  /* Edit mode: swap center text and show dual targets */
-  :host([editing]) .dial-text--ambient {
+  /* Which value leads the middle.
+     The setpoint leads while the dial is being edited, and at rest when the
+     card is set to lead with the setpoint instead of the current
+     temperature. The host carries the attribute that says so. */
+  :host([setpoint-leads]) .dial-text--ambient {
     opacity: 0;
   }
-  :host([editing]) .dial-text--target {
+  :host([setpoint-leads]) .dial-text--target {
     opacity: 1;
   }
-  :host([editing]) .dial-text--low,
-  :host([editing]) .dial-text--high {
+  :host([setpoint-leads]) .dial-text--low,
+  :host([setpoint-leads]) .dial-text--high {
     opacity: 1;
   }
 

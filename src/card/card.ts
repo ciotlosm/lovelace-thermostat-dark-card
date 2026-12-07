@@ -101,6 +101,7 @@ export class ThermostatDarkCard extends LitElement {
             { name: 'readonly', selector: { boolean: {} } },
             { name: 'show_power_toggle', selector: { boolean: {} } },
             { name: 'show_preset_indicator', selector: { boolean: {} } },
+            { name: 'show_current_as_primary', selector: { boolean: {} } },
           ],
         },
         { name: 'theme', selector: { theme: {} } },
@@ -262,6 +263,7 @@ export class ThermostatDarkCard extends LitElement {
           .show_ticks=${this._config.show_ticks ?? true}
           .show_power_toggle=${showPowerToggle}
           .show_preset_indicator=${this._config.show_preset_indicator ?? true}
+          .show_current_as_primary=${this._config.show_current_as_primary ?? true}
           .readonly=${this._config.readonly ?? false}
           .setpoint_readonly=${setpointReadonly}
           .skin=${this._config.skin}

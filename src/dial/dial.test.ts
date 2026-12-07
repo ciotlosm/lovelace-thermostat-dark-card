@@ -13,6 +13,7 @@ type DialProps = Partial<
     | 'min_temp'
     | 'max_temp'
     | 'editing'
+    | 'show_current_as_primary'
     | 'hvac_action'
     | 'hvac_mode'
     | 'setpoint_readonly'
@@ -266,6 +267,62 @@ describe('thermostat-dial without a current temperature', () => {
     // The range is what the chevrons change, so it takes the middle.
     expect(textOf(dial, '.dial-text--low, .dial-text--high')).toEqual(['21.0', '24.0']);
     expect(textOf(dial, '.dial-ring-label')).toEqual(['21.0', '24.0']);
+  });
+});
+
+describe('thermostat-dial and the primary temperature', () => {
+  it('leads with the current temperature by default', async () => {
+    const dial = await renderDial({
+      temperature: 22.5,
+      current_temperature: 21,
+      target_temp_step: 0.5,
+    });
+
+    expect(textOf(dial, '.dial-text--ambient')).toEqual(['21.0']);
+    // The setpoint rides the rim, so the current reading stays in the middle.
+    expect(textOf(dial, '.dial-ring-label')).toEqual(['22.5']);
+    expect(dial.hasAttribute('setpoint-leads')).toBe(false);
+  });
+
+  it('leads with the setpoint when the current temperature is not the primary one', async () => {
+    const dial = await renderDial({
+      temperature: 22.5,
+      current_temperature: 21,
+      target_temp_step: 0.5,
+      show_current_as_primary: false,
+    });
+
+    // The setpoint takes the middle, and the current reading moves to the rim.
+    expect(textOf(dial, '.dial-text--target')).toEqual(['22.5']);
+    expect(textOf(dial, '.dial-ring-label')).toEqual(['21.0']);
+    expect(dial.hasAttribute('setpoint-leads')).toBe(true);
+  });
+
+  it('keeps the setpoint in the middle while editing, whichever leads at rest', async () => {
+    const dial = await renderDial({
+      temperature: 22.5,
+      current_temperature: 21,
+      target_temp_step: 0.5,
+      editing: true,
+    });
+
+    // Editing always shows the value the chevrons change.
+    expect(textOf(dial, '.dial-text--target')).toEqual(['22.5']);
+    expect(textOf(dial, '.dial-ring-label')).toEqual(['21.0']);
+    expect(dial.hasAttribute('setpoint-leads')).toBe(true);
+  });
+
+  it('shows the range in the middle when the setpoint leads in dual mode', async () => {
+    const dial = await renderDial({
+      target_temp_low: 21,
+      target_temp_high: 24,
+      current_temperature: 22,
+      target_temp_step: 0.5,
+      show_current_as_primary: false,
+    });
+
+    expect(textOf(dial, '.dial-text--low, .dial-text--high')).toEqual(['21.0', '24.0']);
+    expect(textOf(dial, '.dial-ring-label')).toEqual(['22.0']);
   });
 });
 

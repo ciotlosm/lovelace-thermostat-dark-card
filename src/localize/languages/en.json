@@ -11,6 +11,7 @@
   "editor_readonly": "Read-only mode",
   "editor_show_power_toggle": "Power button",
   "editor_show_preset_indicator": "Preset icon",
+  "editor_show_current_as_primary": "Current temperature as the main number",
   "editor_theme": "Theme",
   "card_name": "Thermostat Dark Card",
   "card_description": "A thermostat card with a round dial — follows your Home Assistant theme",

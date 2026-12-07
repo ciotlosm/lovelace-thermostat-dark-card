@@ -11,6 +11,7 @@
   "editor_readonly": "唯讀模式",
   "editor_show_power_toggle": "電源按鈕",
   "editor_show_preset_indicator": "預設圖示",
+  "editor_show_current_as_primary": "以目前溫度為主顯示",
   "editor_theme": "主題",
   "card_name": "恆溫器深色卡片",
   "card_description": "圓形錶盤的恆溫器卡片 — 跟隨您的 Home Assistant 主題",

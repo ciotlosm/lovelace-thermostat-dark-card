@@ -98,6 +98,15 @@ export class ThermostatDial extends LitElement implements InteractionHost {
   @property({ type: Boolean }) show_ticks = true;
   @property({ type: Boolean }) show_power_toggle = true;
   @property({ type: Boolean }) show_preset_indicator = true;
+  /**
+   * Whether the current temperature leads the middle of the dial.
+   *
+   * The option carries the name Home Assistant's own thermostat card gives it,
+   * so the same config means the same thing in both. The setpoint takes the
+   * middle while the dial is being edited either way — that is the value the
+   * user is changing.
+   */
+  @property({ type: Boolean }) show_current_as_primary = true;
   @property({ type: Boolean }) readonly = false;
   /**
    * Whether the setpoint can be changed at all.
@@ -164,6 +173,18 @@ export class ThermostatDial extends LitElement implements InteractionHost {
 
   get dual(): boolean {
     return isDual(this._setpoints);
+  }
+
+  /**
+   * Whether the setpoint leads the middle of the dial.
+   *
+   * The setpoint takes the middle while the dial is being edited — it is the
+   * value the user is changing. When the dial is at rest, the option decides:
+   * with `show_current_as_primary` the current temperature leads, and without
+   * it the setpoint does.
+   */
+  private get _setpointLeads(): boolean {
+    return this.editing || !this.show_current_as_primary;
   }
 
   /**
@@ -321,6 +342,16 @@ export class ThermostatDial extends LitElement implements InteractionHost {
         this.setAttribute('editing', '');
       } else {
         this.removeAttribute('editing');
+      }
+    }
+    // Reflect which value leads the middle as an attribute for CSS: the
+    // setpoint leads while editing, and at rest when the card is set to lead
+    // with the setpoint rather than the current temperature.
+    if (changedProps.has('editing') || changedProps.has('show_current_as_primary')) {
+      if (this._setpointLeads) {
+        this.setAttribute('setpoint-leads', '');
+      } else {
+        this.removeAttribute('setpoint-leads');
       }
     }
     // Reflect off state as attribute for CSS
@@ -549,8 +580,8 @@ export class ThermostatDial extends LitElement implements InteractionHost {
 
     const labels: TemplateResult[] = [];
 
-    if (this.editing) {
-      // Edit mode: center shows targets → rim shows ambient with pointers at targets
+    if (this._setpointLeads) {
+      // The setpoint leads the middle → rim shows ambient with pointers at targets
       if (this.dual && target_temp_low !== null && target_temp_high !== null) {
         // Dual edit: pointers at both targets, ambient label offset away from active arc
         let ambientOffset: number;
@@ -676,24 +707,29 @@ export class ThermostatDial extends LitElement implements InteractionHost {
   /**
    * The middle of the dial.
    *
-   * With a current temperature it shows the ambient, and the setpoint takes
-   * over while editing. Without one — the thermostat reports no temperature
-   * at all — the middle carries the warning sign instead, until the user
-   * starts editing: the sign stands for the reading that is missing, while
-   * the setpoint is the value the chevrons change, so it takes the middle for
-   * as long as the edit lasts. The sign comes back when the edit ends.
+   * One temperature leads the middle and the other one rides the rim. Which
+   * one leads depends on the mode: while the dial is being edited the setpoint
+   * leads — it is the value the user is changing — and at rest the card
+   * decides, with the current temperature leading by default.
+   *
+   * Without a current temperature there is nothing to lead with, so the middle
+   * carries the warning sign instead, until the user starts editing: the sign
+   * stands for the reading that is missing, while the setpoint is the value the
+   * chevrons change, so it takes the middle for as long as the edit lasts. The
+   * sign comes back when the edit ends.
    */
   private _renderCenter(): TemplateResult {
     const { temperature, target_temp_low, target_temp_high } = this._setpoints;
     const r = this._radius;
+    const setpointLeads = this._setpointLeads;
 
     // The warning sign stands in for the current temperature, which the
-    // entity does not report. It belongs to the middle only while the dial is
-    // not editing: in edit mode the middle shows the setpoint the chevrons
-    // change, and the sign is not the value being adjusted.
-    const warning = this._hasAmbient || this.editing ? '' : this._renderWarning(r);
+    // entity does not report. It belongs to the middle only while the current
+    // temperature leads it: when the setpoint leads, the missing reading has
+    // no place in the middle.
+    const warning = this._hasAmbient || setpointLeads ? '' : this._renderWarning(r);
 
-    if (this.dual && this.editing) {
+    if (this.dual && setpointLeads) {
       return svg`
         <g class="dial-center">
           ${
@@ -1161,8 +1197,8 @@ export class ThermostatDial extends LitElement implements InteractionHost {
         this.num_ticks - 1,
       );
 
-      // Rim shows targets (idle) or ambient + targets (editing)
-      if (this.editing) {
+      // Rim shows targets (ambient leads) or ambient + targets (setpoint leads)
+      if (this._setpointLeads) {
         if (ambientIdx !== undefined) largeIndices.push(ambientIdx);
         largeIndices.push(lowIdx, highIdx);
       } else {
@@ -1189,8 +1225,8 @@ export class ThermostatDial extends LitElement implements InteractionHost {
         this.num_ticks - 1,
       );
 
-      // Rim shows target (idle) or ambient (editing)
-      if (this.editing) {
+      // Rim shows target (ambient leads) or ambient (setpoint leads)
+      if (this._setpointLeads) {
         if (ambientIdx !== undefined) largeIndices.push(ambientIdx);
       } else {
         largeIndices.push(targetIdx);

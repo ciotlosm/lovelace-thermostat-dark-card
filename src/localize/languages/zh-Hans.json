@@ -11,6 +11,7 @@
   "editor_readonly": "只读模式",
   "editor_show_power_toggle": "电源按钮",
   "editor_show_preset_indicator": "预设图标",
+  "editor_show_current_as_primary": "以当前温度为主显示",
   "editor_theme": "主题",
   "card_name": "恒温器深色卡片",
   "card_description": "带有圆形表盘的恒温器卡片 — 跟随您的 Home Assistant 主题",
