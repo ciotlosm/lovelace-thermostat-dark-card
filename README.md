@@ -22,7 +22,7 @@ A round, Nest-style thermostat dial for Home Assistant that follows your dashboa
 ## Contents
 
 - [Installation](#installation) · [Add a card](#add-a-card) · [Interaction](#interaction) · [Temperature display](#temperature-display)
-- [Configuration](#configuration) — [UI options](#ui-options) · [Advanced](#advanced-options-yaml-only) · [Expert](#expert-options-use-at-your-own-risk) · [Skins](#skins) · [Colors](#color-overrides) · [Preset icons](#preset-icons) · [External sensor](#external-temperature-sensor) · [No temperature reported](#when-no-temperature-is-reported) · [HVAC modes](#hvac-modes)
+- [Configuration](#configuration) — [UI options](#ui-options) · [Advanced](#advanced-options-yaml-only) · [Expert](#expert-options-use-at-your-own-risk) · [Entities next to the dial](#entities-next-to-the-dial) · [Skins](#skins) · [Colors](#color-overrides) · [Preset icons](#preset-icons) · [External sensor](#external-temperature-sensor) · [No temperature reported](#when-no-temperature-is-reported) · [HVAC modes](#hvac-modes)
 - [Troubleshooting](#troubleshooting) · [Help translate](#help-translate) · [Contributing](#contributing) · [License](#license)
 
 **Key features:**
@@ -176,6 +176,9 @@ These are available in the visual card editor:
 | `readonly` | boolean | `false` | Disable all interaction (display only) |
 | `ambient_temperature` | string | — | External temperature sensor entity ID |
 | `status_entity` | string | — | Entity whose state is shown as text above temperature |
+| `entities` | list | — | Extra entities next to the dial, added to the ones the card finds itself ([details](#entities-next-to-the-dial)) |
+| `auto_entities` | boolean | `true` | Find the battery, valve and door/window contact of the thermostat's own device ([details](#entities-next-to-the-dial)) |
+| `badges` | string | `auto` | What the dial shows: `auto` (only what needs attention), `always`, or `off` ([details](#entities-next-to-the-dial)) |
 | `show_power_toggle` | boolean | `true` | Show power on/off button |
 | `show_preset_indicator` | boolean | `true` | Show preset mode icon |
 | `show_current_as_primary` | boolean | `true` | Show the current temperature as the big number in the middle of the dial, and the setpoint on the rim. `false` gives the setpoint the middle instead ([details](#which-temperature-leads-the-middle)) |
@@ -205,6 +208,45 @@ Internal rendering parameters — changing these may break the dial appearance:
 | `num_ticks` | number | `150` | Number of tick marks on the ring |
 | `tick_degrees` | number | `300` | Arc span of tick marks (degrees) |
 | `show_ticks` | boolean | `true` | Show tick marks |
+
+### Entities next to the dial
+
+The dial is a circle drawn in a square, so its corners are empty — and the card
+can hold a few badges there: the valve position, the battery, and a door or
+window contact. They are read the way Home Assistant itself reads them, so the
+card stays free of any integration:
+
+| Entity | What its badge shows |
+|--------|----------------------|
+| `valve.*` | the position (`68 %`), or `Closed` |
+| `sensor.*` with the battery device class | the battery in percent |
+| `binary_sensor.*` with the battery device class | `Low` while it reports low |
+| `binary_sensor.*` with the door, window, opening or garage door device class | `Open` or `Closed` |
+| anything else | its own state |
+
+**Nothing to configure.** The card looks for the battery, the valve and the door
+or window contact of the same device as the thermostat. It leaves out entities of
+another device, entities the integration hides, entities that only configure the
+device, and entities of no known kind.
+
+**Linking more.** `entities` adds to what the card finds, so a window contact that
+lives on another device can be linked without giving up the battery and the valve
+the card found itself:
+
+```yaml
+type: custom:thermostat-dark-card
+entity: climate.living_room
+entities:
+  - binary_sensor.living_room_window
+  - valve.living_room_valve
+```
+
+Set `auto_entities: false` to leave the card with that list alone.
+
+**What the dial shows.** By default only what needs attention: a battery below
+30 %, a door or window that stands open, a valve that is not closed. A card with
+nothing to report shows no badge at all. `badges: always` shows every entity and
+`badges: off` shows none; the advanced screen lists them all either way.
 
 ### Skins
 

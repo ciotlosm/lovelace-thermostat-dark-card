@@ -10,5 +10,7 @@
   "dial-path-active-large-color": "rgba(255, 255, 255, 1)",
   "dial-leaf-color": "#13eb13",
   "dial-toggle-color": "rgba(255, 255, 255, 0.75)",
+  "dial-badge-background": "rgba(255, 255, 255, 0.16)",
+  "dial-badge-icon": "#fff",
   "dial-warning-color": "#ff5252"
 }

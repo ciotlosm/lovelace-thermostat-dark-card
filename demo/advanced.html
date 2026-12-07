@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Thermostat Dark Card — badges next to the dial</title>
+  <style>
+    /* ------------------------------------------------------------------
+       The Home Assistant theme variables the card reads. The same set the
+       ordinary demo page defines, so both look like the same dashboard.
+       ------------------------------------------------------------------ */
+    :root {
+      --primary-text-color: #212121;
+      --secondary-text-color: #727272;
+      --card-background-color: #ffffff;
+      --primary-background-color: #fafafa;
+      --secondary-background-color: #e5e5e5;
+      --primary-color: #03a9f4;
+      --success-color: #43a047;
+      --divider-color: rgba(0, 0, 0, 0.12);
+      --error-color: #db4437;
+    }
+    body.dark {
+      --primary-text-color: #e1e1e1;
+      --secondary-text-color: #9b9b9b;
+      --card-background-color: #1c1c1c;
+      --primary-background-color: #111111;
+      --secondary-background-color: #282828;
+      --primary-color: #03a9f4;
+      --success-color: #43a047;
+      --divider-color: rgba(225, 225, 225, 0.12);
+      --error-color: #db4437;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: var(--primary-background-color);
+      color: var(--primary-text-color);
+      font-family: Roboto, system-ui, sans-serif;
+      padding: 24px;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    h1 { margin-bottom: 8px; font-weight: 300; }
+    p.subtitle { color: var(--secondary-text-color); margin-bottom: 24px; font-size: 14px; max-width: 720px; }
+    .layout { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+    .preview { flex: 0 0 380px; }
+    .controls { flex: 1 1 320px; max-width: 420px; display: flex; flex-direction: column; gap: 16px; }
+    .control { display: flex; flex-direction: column; gap: 4px; }
+    .control label { font-size: 12px; color: var(--secondary-text-color); text-transform: uppercase; letter-spacing: 0.5px; }
+    .hint { font-size: 12px; line-height: 1.45; color: var(--secondary-text-color); margin-top: 2px; }
+    .control select, .control input {
+      padding: 8px 12px; border: 1px solid var(--divider-color); border-radius: 6px;
+      background: var(--card-background-color); color: var(--primary-text-color); font-size: 14px;
+    }
+    .toggle { display: flex; align-items: center; gap: 8px; }
+    .toggle input { width: 18px; height: 18px; }
+    .toggle label { font-size: 13px; color: var(--primary-text-color); text-transform: none; letter-spacing: 0; }
+    .variant {
+      border: 1px solid var(--divider-color);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: var(--card-background-color);
+    }
+    .variant h3 { font-size: 13px; font-weight: 500; margin-bottom: 6px; }
+    .variant p { font-size: 12px; color: var(--secondary-text-color); line-height: 1.5; }
+    .variant code { font-size: 11px; }
+    .card {
+      background: var(--card-background-color);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+      color: var(--primary-text-color);
+    }
+    ha-card { display: block; }
+  </style>
+</head>
+<body>
+  <h1>Thermostat Dark Card — badges next to the dial</h1>
+  <p class="subtitle">
+    The valve, the battery, the window and the door as badges in the four corners of the dial,
+    outside the round face — and only while they have something to say.
+  </p>
+
+  <div class="layout">
+    <div class="preview">
+      <div class="card">
+        <thermostat-dark-card id="card"></thermostat-dark-card>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="variant">
+        <h3>Variant A — badges in the corners of the dial</h3>
+        <p>
+          Nothing has to be configured: the card finds the valve, the battery and the window of
+          the thermostat's own device in the entity registry, and reads them the way Home
+          Assistant does — so it stays free of any integration. The dial is quiet by default: a
+          badge appears only while it needs attention — a battery under 30 %, a door or window
+          that stands open, a valve that is not closed.
+        </p>
+      </div>
+
+      <div class="control">
+        <label for="source">Where the entities come from</label>
+        <select id="source">
+          <option value="auto">Nothing configured — found on the device</option>
+          <option value="extra">Linked by hand — a door of another device, plus what it finds</option>
+          <option value="manual">Linked by hand — everything, search off</option>
+        </select>
+        <p class="hint">
+          <code>entities</code> adds to what the card finds, so a window contact of another device
+          can be linked without losing the battery. <code>auto_entities: false</code> leaves the
+          card with the list alone.
+        </p>
+      </div>
+
+      <div class="control">
+        <label for="badgeMode">Badges on the dial</label>
+        <select id="badgeMode">
+          <option value="auto">Only what needs attention</option>
+          <option value="always">Always</option>
+          <option value="off">None</option>
+        </select>
+      </div>
+
+      <div class="control">
+        <label for="mode">Home Assistant theme</label>
+        <select id="mode">
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </div>
+
+      <div class="control">
+        <label for="skin">Card skin</label>
+        <select id="skin">
+          <option value="auto">Auto (follows the HA theme)</option>
+          <option value="dark">Dark (fixed)</option>
+          <option value="light">Light (fixed)</option>
+          <option value="transparent">Transparent</option>
+          <option value="glassy">Glassy</option>
+        </select>
+      </div>
+
+      <div class="control">
+        <label for="window">The window</label>
+        <select id="window">
+          <option value="on">Open</option>
+          <option value="off">Closed</option>
+        </select>
+      </div>
+
+      <div class="control">
+        <label for="battery">The battery</label>
+        <select id="battery">
+          <option value="87">87 %</option>
+          <option value="45">45 %</option>
+          <option value="30">30 % (the threshold itself)</option>
+          <option value="29">29 % (low)</option>
+          <option value="12">12 % (low)</option>
+        </select>
+        <p class="hint">A battery badge appears below 30 % and stays away above it.</p>
+      </div>
+
+      <div class="control">
+        <label for="valve">The valve</label>
+        <select id="valve">
+          <option value="68">68 %</option>
+          <option value="0">Closed</option>
+          <option value="none">Open, no position reported</option>
+        </select>
+      </div>
+
+      <div class="control">
+        <label for="door">The door</label>
+        <select id="door">
+          <option value="off">Closed</option>
+          <option value="on">Open</option>
+        </select>
+      </div>
+
+      <div class="control">
+        <label for="diameter">Dial size (viewBox): <span class="value" id="diameter_val">400</span></label>
+        <input type="range" id="diameter" min="200" max="800" step="50" value="400">
+        <p class="hint">
+          The size of the drawing the dial is drawn in — the card itself always fills the
+          same space. The badges keep their size, whatever this is; the text of the dial
+          does not, because the card writes it in fixed sizes.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import '/thermostat-dark-card.js';
+
+    const card = document.getElementById('card');
+    const MODE = document.getElementById('mode');
+    const SKIN = document.getElementById('skin');
+
+    /* ------------------------------------------------------------------
+       A stand-in for Home Assistant: the entities the card reads, and the
+       answers the history and logbook APIs would give.
+       ------------------------------------------------------------------ */
+    const now = Math.floor(Date.now() / 1000);
+    const HOUR = 3600;
+    const MINUTE = 60;
+
+    const climate = {
+      entity_id: 'climate.living_room',
+      state: 'heat',
+      attributes: {
+        friendly_name: 'Living Room',
+        current_temperature: 21.5,
+        temperature: 23.5,
+        min_temp: 15,
+        max_temp: 30,
+        target_temp_step: 0.5,
+        hvac_action: 'heating',
+        preset_mode: 'eco',
+        supported_features: 1 | 128 | 256,
+      },
+      last_changed: '2026-12-07T18:00:00.000Z',
+      last_updated: '2026-12-07T18:00:00.000Z',
+      context: { id: '1', user_id: null, parent_id: null },
+    };
+
+    const states = {
+      'climate.living_room': climate,
+      'valve.living_room_valve': {
+        entity_id: 'valve.living_room_valve',
+        state: 'open',
+        attributes: { friendly_name: 'Radiator valve', current_position: 68, is_closed: false },
+        last_changed: '2026-12-07T18:00:00.000Z',
+        last_updated: '2026-12-07T18:00:00.000Z',
+        context: { id: '2', user_id: null, parent_id: null },
+      },
+      'sensor.living_room_battery': {
+        entity_id: 'sensor.living_room_battery',
+        state: '87',
+        attributes: {
+          friendly_name: 'Thermostat battery',
+          device_class: 'battery',
+          unit_of_measurement: '%',
+        },
+        last_changed: '2026-12-07T18:00:00.000Z',
+        last_updated: '2026-12-07T18:00:00.000Z',
+        context: { id: '3', user_id: null, parent_id: null },
+      },
+      'binary_sensor.living_room_window': {
+        entity_id: 'binary_sensor.living_room_window',
+        state: 'on',
+        attributes: { friendly_name: 'Living room window', device_class: 'window' },
+        last_changed: '2026-12-07T18:00:00.000Z',
+        last_updated: '2026-12-07T18:00:00.000Z',
+        context: { id: '4', user_id: null, parent_id: null },
+      },
+      'binary_sensor.living_room_door': {
+        entity_id: 'binary_sensor.living_room_door',
+        state: 'off',
+        attributes: { friendly_name: 'Living room door', device_class: 'door' },
+        last_changed: '2026-12-07T18:00:00.000Z',
+        last_updated: '2026-12-07T18:00:00.000Z',
+        context: { id: '7', user_id: null, parent_id: null },
+      },
+      'person.marius': {
+        entity_id: 'person.marius',
+        state: 'home',
+        attributes: { friendly_name: 'Marius', user_id: 'user-marius' },
+        last_changed: '2026-12-07T18:00:00.000Z',
+        last_updated: '2026-12-07T18:00:00.000Z',
+        context: { id: '5', user_id: null, parent_id: null },
+      },
+      'person.anne': {
+        entity_id: 'person.anne',
+        state: 'home',
+        attributes: { friendly_name: 'Anne', user_id: 'user-anne' },
+        last_changed: '2026-12-07T18:00:00.000Z',
+        last_updated: '2026-12-07T18:00:00.000Z',
+        context: { id: '6', user_id: null, parent_id: null },
+      },
+      // Entities the card is meant to leave alone, so the demo shows what it
+      // does not pick up: one of no known kind, one that only configures the
+      // device, one the integration hides, and one of another device.
+      'sensor.living_room_humidity': {
+        entity_id: 'sensor.living_room_humidity',
+        state: '55',
+        attributes: {
+          friendly_name: 'Living room humidity',
+          device_class: 'humidity',
+          unit_of_measurement: '%',
+        },
+        last_changed: '2026-12-07T18:00:00.000Z',
+        last_updated: '2026-12-07T18:00:00.000Z',
+        context: { id: '8', user_id: null, parent_id: null },
+      },
+      'binary_sensor.living_room_window_test': {
+        entity_id: 'binary_sensor.living_room_window_test',
+        state: 'on',
+        attributes: { friendly_name: 'Window detection test', device_class: 'window' },
+        last_changed: '2026-12-07T18:00:00.000Z',
+        last_updated: '2026-12-07T18:00:00.000Z',
+        context: { id: '9', user_id: null, parent_id: null },
+      },
+      'sensor.living_room_battery_backup': {
+        entity_id: 'sensor.living_room_battery_backup',
+        state: '12',
+        attributes: {
+          friendly_name: 'Backup battery',
+          device_class: 'battery',
+          unit_of_measurement: '%',
+        },
+        last_changed: '2026-12-07T18:00:00.000Z',
+        last_updated: '2026-12-07T18:00:00.000Z',
+        context: { id: '10', user_id: null, parent_id: null },
+      },
+      'binary_sensor.front_door': {
+        entity_id: 'binary_sensor.front_door',
+        state: 'on',
+        attributes: { friendly_name: 'Front door', device_class: 'door' },
+        last_changed: '2026-12-07T18:00:00.000Z',
+        last_updated: '2026-12-07T18:00:00.000Z',
+        context: { id: '11', user_id: null, parent_id: null },
+      },
+    };
+
+    /* The entity registry, as the frontend keeps it: which device an entity
+       belongs to, and whether the user is meant to see it. This is where the
+       card finds the battery, the valve and the window of the thermostat's own
+       device — nothing in the card's configuration names them. */
+    const registry = {
+      'climate.living_room': { entity_id: 'climate.living_room', device_id: 'device-thermostat' },
+      'valve.living_room_valve': {
+        entity_id: 'valve.living_room_valve',
+        device_id: 'device-thermostat',
+      },
+      'sensor.living_room_battery': {
+        entity_id: 'sensor.living_room_battery',
+        device_id: 'device-thermostat',
+        entity_category: 'diagnostic',
+      },
+      'binary_sensor.living_room_window': {
+        entity_id: 'binary_sensor.living_room_window',
+        device_id: 'device-thermostat',
+      },
+      'binary_sensor.living_room_door': {
+        entity_id: 'binary_sensor.living_room_door',
+        device_id: 'device-thermostat',
+      },
+      'sensor.living_room_humidity': {
+        entity_id: 'sensor.living_room_humidity',
+        device_id: 'device-thermostat',
+      },
+      'binary_sensor.living_room_window_test': {
+        entity_id: 'binary_sensor.living_room_window_test',
+        device_id: 'device-thermostat',
+        entity_category: 'config',
+      },
+      'sensor.living_room_battery_backup': {
+        entity_id: 'sensor.living_room_battery_backup',
+        device_id: 'device-thermostat',
+        hidden: true,
+      },
+      'binary_sensor.front_door': {
+        entity_id: 'binary_sensor.front_door',
+        device_id: 'device-front-door',
+      },
+    };
+
+    /* Home Assistant pushes a new state for an entity — a new object, not the
+       same one changed — so the demo does the same. The map is copied as
+       well: a card that holds the old map has to see the old state, or it
+       would not notice the change at all. */
+    function updateState(entityId, patch) {
+      liveStates = { ...liveStates, [entityId]: { ...liveStates[entityId], ...patch } };
+      card.hass = { ...hass, states: liveStates };
+    }
+
+    /* The states the demo starts with, and the ones it is on now.
+       A change never writes over the fixture, and every change is built on
+       the last one — otherwise the dropdowns would keep resetting each
+       other. */
+    let liveStates = { ...states };
+
+    const hass = {
+      states: liveStates,
+      entities: registry,
+      language: 'en',
+      themes: { darkMode: true },
+      callService: async (domain, service, data) => {
+        console.log('service called', domain, service, data);
+        if (domain === 'climate' && (service === 'turn_on' || service === 'turn_off')) {
+          const turningOn = service === 'turn_on';
+          updateState('climate.living_room', {
+            state: turningOn ? 'heat' : 'off',
+            attributes: {
+              ...states['climate.living_room'].attributes,
+              hvac_action: turningOn ? 'heating' : 'off',
+            },
+          });
+        }
+      },
+    };
+
+    /* ------------------------------------------------------------------
+       The card, and the switches that change it.
+       ------------------------------------------------------------------ */
+    function applyConfig() {
+      const config = {
+        type: 'custom:thermostat-dark-card',
+        entity: 'climate.living_room',
+        skin: SKIN.value,
+        diameter: Number(document.getElementById('diameter').value),
+        badges: document.getElementById('badgeMode').value,
+      };
+      // Left out on purpose: with no `entities` the card finds the valve, the
+      // battery and the window of the thermostat's own device itself. A list
+      // adds to what it finds; `auto_entities: false` leaves it with the list.
+      const source = document.getElementById('source').value;
+      if (source === 'extra') {
+        config.entities = ['binary_sensor.front_door'];
+      } else if (source === 'manual') {
+        config.auto_entities = false;
+        config.entities = [
+          'valve.living_room_valve',
+          'sensor.living_room_battery',
+          'binary_sensor.living_room_window',
+          'binary_sensor.living_room_door',
+        ];
+      }
+      card.setConfig(config);
+      card.hass = { ...hass, states: liveStates };
+    }
+
+    for (const id of ['source', 'badgeMode', 'skin']) {
+      document.getElementById(id).addEventListener('change', applyConfig);
+    }
+
+    document.getElementById('diameter').addEventListener('input', (e) => {
+      document.getElementById('diameter_val').textContent = e.target.value;
+      applyConfig();
+    });
+
+    document.getElementById('door').addEventListener('change', (e) => {
+      updateState('binary_sensor.living_room_door', { state: e.target.value });
+    });
+
+    document.getElementById('window').addEventListener('change', (e) => {
+      updateState('binary_sensor.living_room_window', { state: e.target.value });
+    });
+
+    document.getElementById('battery').addEventListener('change', (e) => {
+      updateState('sensor.living_room_battery', { state: e.target.value });
+    });
+
+    document.getElementById('valve').addEventListener('change', (e) => {
+      const attributes = { ...liveStates['valve.living_room_valve'].attributes };
+      // Some valves report no position at all — the card falls back to the state.
+      if (e.target.value === 'none') {
+        delete attributes.current_position;
+        delete attributes.is_closed;
+        updateState('valve.living_room_valve', { attributes, state: 'open' });
+        return;
+      }
+      const position = Number(e.target.value);
+      updateState('valve.living_room_valve', {
+        attributes: { ...attributes, current_position: position, is_closed: position === 0 },
+        state: position === 0 ? 'closed' : 'open',
+      });
+    });
+
+    function setMode(dark) {
+      document.body.classList.toggle('dark', dark);
+      document.body.classList.toggle('light', !dark);
+      hass.themes.darkMode = dark;
+      card.hass = hass;
+    }
+
+    MODE.addEventListener('change', (e) => setMode(e.target.value === 'dark'));
+
+    const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+    MODE.value = prefersDark ? 'dark' : 'light';
+    setMode(prefersDark);
+
+    // A browser restores the state of a form from the last visit to the page,
+    // which would leave the demo showing something other than what it is
+    // about. Every control starts where the page says it does.
+    document.getElementById('source').value = 'auto';
+    document.getElementById('badgeMode').value = 'auto';
+    document.getElementById('window').value = 'on';
+    document.getElementById('battery').value = '87';
+    document.getElementById('valve').value = '68';
+    document.getElementById('door').value = 'off';
+    applyConfig();
+  </script>
+</body>
+</html>

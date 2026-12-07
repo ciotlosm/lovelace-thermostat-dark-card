@@ -1153,3 +1153,175 @@ describe('thermostat-dark-card and the primary temperature', () => {
     expect(dial().show_current_as_primary).toBe(false);
   });
 });
+
+describe('thermostat-dark-card and the entities next to the dial', () => {
+  function stateEntity(
+    entityId: string,
+    state: string,
+    attributes: Record<string, unknown>,
+  ): HassEntityState {
+    return {
+      entity_id: entityId,
+      state,
+      attributes,
+      last_changed: '',
+      last_updated: '',
+      context: { id: '', parent_id: null, user_id: null },
+    };
+  }
+
+  function valveEntity(position = 68): HassEntityState {
+    return stateEntity('valve.radiator', position === 0 ? 'closed' : 'open', {
+      friendly_name: 'Radiator valve',
+      current_position: position,
+      is_closed: position === 0,
+    });
+  }
+
+  function batteryEntity(percent: string): HassEntityState {
+    return stateEntity('sensor.battery', percent, {
+      friendly_name: 'Battery',
+      device_class: 'battery',
+      unit_of_measurement: '%',
+    });
+  }
+
+  function windowEntity(open: boolean): HassEntityState {
+    return stateEntity('binary_sensor.window', open ? 'on' : 'off', {
+      friendly_name: 'Window',
+      device_class: 'window',
+    });
+  }
+
+  function frontDoorEntity(open: boolean): HassEntityState {
+    return stateEntity('binary_sensor.front_door', open ? 'on' : 'off', {
+      friendly_name: 'Front door',
+      device_class: 'door',
+    });
+  }
+
+  /** A Home Assistant whose entities all belong to the device of the thermostat. */
+  function hassWithDevice(...entities: HassEntityState[]): FakeHass {
+    const hass = createHass(...entities);
+    const registry: NonNullable<FakeHass['entities']> = {};
+    for (const entity of entities) {
+      registry[entity.entity_id] = { entity_id: entity.entity_id, device_id: 'device-1' };
+    }
+    hass.entities = registry;
+    return hass;
+  }
+
+  /** The same, with states that belong to no device the registry knows. */
+  function hassWithDeviceAndOthers(
+    onDevice: HassEntityState[],
+    others: HassEntityState[],
+  ): FakeHass {
+    const hass = hassWithDevice(...onDevice);
+    const states = { ...hass.states };
+    for (const entity of others) states[entity.entity_id] = entity;
+    return { ...hass, states };
+  }
+
+  it('passes the badges of the configured entities to the dial', async () => {
+    const entity = climateEntity({ temperature: 70 });
+    const hass = createHass(entity, valveEntity());
+    const { dial } = await renderCard(entity, { entities: ['valve.radiator'] }, hass);
+
+    expect(dial().badges).toHaveLength(1);
+    expect(dial().badges[0]).toMatchObject({ kind: 'valve', value: '68 %' });
+  });
+
+  it('finds the entities of the thermostat when none are configured', async () => {
+    const entity = climateEntity({ temperature: 70 });
+    const hass = hassWithDevice(entity, valveEntity(), batteryEntity('87'), windowEntity(false));
+    const { dial } = await renderCard(entity, {}, hass);
+
+    // Only the valve has something to say: it is open, the battery is fine and
+    // the window is shut.
+    expect(dial().badges.map((badge) => badge.entityId)).toEqual(['valve.radiator']);
+  });
+
+  it('shows a battery that is low and a window that stands open', async () => {
+    const entity = climateEntity({ temperature: 70 });
+    const hass = hassWithDevice(entity, valveEntity(0), batteryEntity('12'), windowEntity(true));
+    const { dial } = await renderCard(entity, {}, hass);
+
+    expect(dial().badges.map((badge) => badge.entityId)).toEqual([
+      'binary_sensor.window',
+      'sensor.battery',
+    ]);
+  });
+
+  it('shows every entity when `badges` is `always`', async () => {
+    const entity = climateEntity({ temperature: 70 });
+    const hass = hassWithDevice(entity, valveEntity(0), batteryEntity('87'), windowEntity(false));
+    const { dial } = await renderCard(entity, { badges: 'always' }, hass);
+
+    expect(dial().badges.map((badge) => badge.entityId)).toEqual([
+      'binary_sensor.window',
+      'sensor.battery',
+      'valve.radiator',
+    ]);
+  });
+
+  it('shows none when `badges` is `off`', async () => {
+    const entity = climateEntity({ temperature: 70 });
+    const hass = hassWithDevice(entity, valveEntity(), batteryEntity('12'), windowEntity(true));
+    const { dial } = await renderCard(entity, { badges: 'off' }, hass);
+
+    expect(dial().badges).toEqual([]);
+  });
+
+  it('adds a configured entity to the ones it finds', async () => {
+    const entity = climateEntity({ temperature: 70 });
+    const hass = hassWithDeviceAndOthers(
+      [entity, valveEntity(), batteryEntity('87')],
+      [frontDoorEntity(true)],
+    );
+    const { dial } = await renderCard(entity, { entities: ['binary_sensor.front_door'] }, hass);
+
+    // The door of another device is linked by hand; the valve the card found
+    // itself is still there.
+    expect(dial().badges.map((badge) => badge.entityId)).toEqual([
+      'valve.radiator',
+      'binary_sensor.front_door',
+    ]);
+  });
+
+  it('draws an entity once when it is both found and configured', async () => {
+    const entity = climateEntity({ temperature: 70 });
+    const hass = hassWithDevice(entity, valveEntity(), batteryEntity('12'));
+    const { dial } = await renderCard(entity, { entities: ['valve.radiator'] }, hass);
+
+    expect(dial().badges.map((badge) => badge.entityId)).toEqual([
+      'sensor.battery',
+      'valve.radiator',
+    ]);
+  });
+
+  it('leaves out what it would find when the search is off', async () => {
+    const entity = climateEntity({ temperature: 70 });
+    const hass = hassWithDevice(entity, valveEntity(), batteryEntity('12'));
+    const { dial } = await renderCard(
+      entity,
+      { auto_entities: false, entities: ['valve.radiator'] },
+      hass,
+    );
+
+    expect(dial().badges.map((badge) => badge.entityId)).toEqual(['valve.radiator']);
+  });
+
+  it('shows none for an empty list when the search is off', async () => {
+    const entity = climateEntity({ temperature: 70 });
+    const hass = hassWithDevice(entity, valveEntity(), batteryEntity('12'));
+    const { dial } = await renderCard(entity, { auto_entities: false, entities: [] }, hass);
+
+    expect(dial().badges).toEqual([]);
+  });
+
+  it('has no badges when the frontend offers no entity registry', async () => {
+    const { dial } = await renderCard(climateEntity({ temperature: 70 }));
+
+    expect(dial().badges).toEqual([]);
+  });
+});
