@@ -1324,4 +1324,93 @@ describe('thermostat-dark-card and the entities next to the dial', () => {
 
     expect(dial().badges).toEqual([]);
   });
+
+  it('lists every entity on the advanced screen, whatever the dial shows', async () => {
+    const entity = climateEntity({ temperature: 70 });
+    const hass = hassWithDevice(entity, valveEntity(0), batteryEntity('87'), windowEntity(false));
+    const { card, dial } = await renderCard(entity, { detail_screen: true }, hass);
+
+    dial().dispatchEvent(new CustomEvent('open-detail'));
+    await flush();
+
+    const text = card.shadowRoot?.textContent ?? '';
+    expect(text).toContain('87 %');
+    expect(text).toContain('Window');
+  });
+});
+
+describe('thermostat-dark-card and the advanced screen', () => {
+  const HISTORY = {
+    'climate.living_room': [
+      { s: 'heat', a: { temperature: 70 }, lu: 1000 },
+      { s: 'heat', a: { temperature: 72 }, lu: 2000 },
+    ],
+  };
+
+  const LOGBOOK = [
+    {
+      when: 2000,
+      context_user_id: 'user-marius',
+      context_domain: 'climate',
+      context_service: 'set_temperature',
+    },
+  ];
+
+  function hassWithHistory(): FakeHass {
+    const hass = createHass(climateEntity({ temperature: 70 }));
+    hass.callWS = vi.fn(async (message: Record<string, unknown>) => {
+      if (message.type === 'history/history_during_period') return HISTORY;
+      if (message.type === 'logbook/get_events') return LOGBOOK;
+      return null;
+    }) as unknown as FakeHass['callWS'];
+    return hass;
+  }
+
+  it('swaps the power button for the button that opens the screen', async () => {
+    const { dial } = await renderCard(climateEntity({ temperature: 70 }), {
+      detail_screen: true,
+    });
+
+    expect(dial().show_detail_button).toBe(true);
+    expect(dial().show_power_toggle).toBe(false);
+  });
+
+  it('keeps the power button on the dial without the screen', async () => {
+    const { dial } = await renderCard(climateEntity({ temperature: 70 }));
+
+    expect(dial().show_detail_button).toBe(false);
+    expect(dial().show_power_toggle).toBe(true);
+  });
+
+  it('shows who changed the setpoint last and what it was before', async () => {
+    const { card, dial } = await renderCard(
+      climateEntity({ temperature: 70 }),
+      { detail_screen: true },
+      hassWithHistory(),
+    );
+
+    dial().dispatchEvent(new CustomEvent('open-detail'));
+    await flush();
+
+    const text = card.shadowRoot?.textContent ?? '';
+    expect(text).toContain('70');
+    expect(text).toContain('72');
+  });
+
+  it('has no history when Home Assistant cannot answer', async () => {
+    const hass = createHass(climateEntity({ temperature: 70 }));
+    hass.callWS = vi.fn(async () => {
+      throw new Error('unknown_command');
+    }) as unknown as FakeHass['callWS'];
+    const { card, dial } = await renderCard(
+      climateEntity({ temperature: 70 }),
+      { detail_screen: true },
+      hass,
+    );
+
+    dial().dispatchEvent(new CustomEvent('open-detail'));
+    await flush();
+
+    expect(card.shadowRoot?.textContent).toContain('The history is not available');
+  });
 });

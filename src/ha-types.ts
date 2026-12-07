@@ -30,6 +30,14 @@ export interface HassTheme {
 export interface HomeAssistant {
   states: Record<string, HassEntityState>;
   callService(domain: string, service: string, data?: Record<string, unknown>): Promise<void>;
+  /**
+   * A command over the websocket connection to Home Assistant.
+   *
+   * The card uses it for the history and logbook APIs, which are not part of
+   * the state of the dashboard and have to be asked for. Optional, so a
+   * frontend that does not offer it — or the standalone demo — still works.
+   */
+  callWS?: <T>(message: Record<string, unknown>) => Promise<T>;
   language: string;
   /**
    * The entity registry, as the frontend keeps it.

@@ -22,7 +22,7 @@ A round, Nest-style thermostat dial for Home Assistant that follows your dashboa
 ## Contents
 
 - [Installation](#installation) · [Add a card](#add-a-card) · [Interaction](#interaction) · [Temperature display](#temperature-display)
-- [Configuration](#configuration) — [UI options](#ui-options) · [Advanced](#advanced-options-yaml-only) · [Expert](#expert-options-use-at-your-own-risk) · [Entities next to the dial](#entities-next-to-the-dial) · [Skins](#skins) · [Colors](#color-overrides) · [Preset icons](#preset-icons) · [External sensor](#external-temperature-sensor) · [No temperature reported](#when-no-temperature-is-reported) · [HVAC modes](#hvac-modes)
+- [Configuration](#configuration) — [UI options](#ui-options) · [Advanced](#advanced-options-yaml-only) · [Expert](#expert-options-use-at-your-own-risk) · [Entities next to the dial](#entities-next-to-the-dial) · [Advanced screen](#advanced-screen) · [Skins](#skins) · [Colors](#color-overrides) · [Preset icons](#preset-icons) · [External sensor](#external-temperature-sensor) · [No temperature reported](#when-no-temperature-is-reported) · [HVAC modes](#hvac-modes)
 - [Troubleshooting](#troubleshooting) · [Help translate](#help-translate) · [Contributing](#contributing) · [License](#license)
 
 **Key features:**
@@ -179,6 +179,7 @@ These are available in the visual card editor:
 | `entities` | list | — | Extra entities next to the dial, added to the ones the card finds itself ([details](#entities-next-to-the-dial)) |
 | `auto_entities` | boolean | `true` | Find the battery, valve and door/window contact of the thermostat's own device ([details](#entities-next-to-the-dial)) |
 | `badges` | string | `auto` | What the dial shows: `auto` (only what needs attention), `always`, or `off` ([details](#entities-next-to-the-dial)) |
+| `detail_screen` | boolean | `false` | Swap the power button for a button that opens the [advanced screen](#advanced-screen) |
 | `show_power_toggle` | boolean | `true` | Show power on/off button |
 | `show_preset_indicator` | boolean | `true` | Show preset mode icon |
 | `show_current_as_primary` | boolean | `true` | Show the current temperature as the big number in the middle of the dial, and the setpoint on the rim. `false` gives the setpoint the middle instead ([details](#which-temperature-leads-the-middle)) |
@@ -247,6 +248,20 @@ Set `auto_entities: false` to leave the card with that list alone.
 30 %, a door or window that stands open, a valve that is not closed. A card with
 nothing to report shows no badge at all. `badges: always` shows every entity and
 `badges: off` shows none; the advanced screen lists them all either way.
+
+### Advanced screen
+
+`detail_screen: true` swaps the power button on the dial for a button that opens a
+second screen, which holds what the dial has no room for:
+
+- **Last change** — who changed the setpoint last, and what it was before
+- **Power history** — when the device was turned on and off
+- **Sensors** — every entity of the card, with its value
+- **Turn off / Turn on** — the power button the dial gave up
+
+The history comes from Home Assistant's recorder and logbook. Without them the
+screen still shows the sensors and the power button, and says that the history is
+not available.
 
 ### Skins
 

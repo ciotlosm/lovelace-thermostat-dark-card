@@ -128,6 +128,14 @@ export class ThermostatDial extends LitElement implements InteractionHost {
    * user is changing.
    */
   @property({ type: Boolean }) show_current_as_primary = true;
+  /**
+   * Whether the button at the bottom opens the advanced screen.
+   *
+   * The button takes the place of the power button: the advanced screen holds
+   * the power button of its own, so turning the thermostat off is one step
+   * further away than it was.
+   */
+  @property({ type: Boolean }) show_detail_button = false;
   /** The badges drawn next to the middle of the dial. */
   @property({ attribute: false }) badges: SensorBadge[] = [];
   @property({ type: Boolean }) readonly = false;
@@ -895,6 +903,13 @@ export class ThermostatDial extends LitElement implements InteractionHost {
     const thermoPath =
       'M15 13V5A3 3 0 0 0 9 5V13A5 5 0 1 0 15 13M12 4A1 1 0 0 1 13 5V8H11V5A1 1 0 0 1 12 4Z';
 
+    // The button that opens the advanced screen takes the place of the power
+    // button when the card has an advanced screen.
+    const detailScale = r / 87;
+    const detailWidth = 24 * detailScale;
+    const detailX = r - detailWidth / 2;
+    const detailY = this.diameter - detailWidth - r * 0.05;
+
     return svg`
       <g>
         ${
@@ -909,8 +924,29 @@ export class ThermostatDial extends LitElement implements InteractionHost {
             : ''
         }
         ${
-          this.show_power_toggle
+          this.show_detail_button
             ? svg`
+            <g class="dial-detail ${this.editing ? 'dial-detail--hidden' : ''}" @click=${this._handleDetailClick}>
+              <rect
+                x=${detailX}
+                y=${detailY}
+                width=${detailWidth}
+                height=${detailWidth}
+                fill="transparent"
+              />
+              <path
+                d=${ICON_PATHS.tune}
+                transform="translate(${detailX}, ${detailY}) scale(${detailScale})"
+              />
+            </g>
+            <path
+              d=${thermoPath}
+              class="dial-thermo ${this.editing ? 'dial-thermo--visible' : ''}"
+              transform="translate(${thermoX}, ${thermoY}) scale(${thermoScale})"
+            />
+          `
+            : this.show_power_toggle
+              ? svg`
             <g class="dial-power ${this.editing ? 'dial-power--hidden' : ''}" @click=${this._handlePowerClick}>
               <rect
                 x=${powerX}
@@ -930,7 +966,7 @@ export class ThermostatDial extends LitElement implements InteractionHost {
               transform="translate(${thermoX}, ${thermoY}) scale(${thermoScale})"
             />
           `
-            : ''
+              : ''
         }
       </g>
     `;
@@ -1145,6 +1181,17 @@ export class ThermostatDial extends LitElement implements InteractionHost {
     if (this.readonly) return;
     e.stopPropagation();
     this.dispatchEvent(new CustomEvent('toggle', { bubbles: true, composed: true }));
+  }
+
+  /**
+   * Open the advanced screen.
+   *
+   * The dial does not know what the screen holds — the card owns that — so it
+   * only says that the button was pressed.
+   */
+  private _handleDetailClick(e: MouseEvent): void {
+    e.stopPropagation();
+    this.dispatchEvent(new CustomEvent('open-detail', { bubbles: true, composed: true }));
   }
 
   // --- Ring drag/tap interaction ---

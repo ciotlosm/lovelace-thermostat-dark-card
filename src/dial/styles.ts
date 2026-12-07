@@ -240,6 +240,24 @@ export const dialStyles = css`
     opacity: 1;
   }
 
+  /* The button that opens the advanced screen. It takes the place of the
+     power button, so it is drawn the same way. */
+  .dial-detail {
+    cursor: pointer;
+    transition: opacity 0.3s ease;
+  }
+  .dial-detail path {
+    fill: var(--dial-toggle-color);
+    transition: fill 0.3s ease;
+  }
+  .dial-detail:hover {
+    opacity: 0.8;
+  }
+  .dial-detail--hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
   /* Badges in the corners of the dial — a valve that is open a part of the
      way, a battery, a door that stands open. They sit on the card rather than
      on the disc, so they carry their own background. */

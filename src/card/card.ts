@@ -16,9 +16,10 @@ import { discoverEntityIds } from '../discovery';
 import { applyCardTheme } from '../ha-theme';
 import type { HomeAssistant } from '../ha-types';
 import { hasEntityChanged } from '../ha-types';
+import { ICON_PATHS } from '../icons';
 import { localize, setLanguage } from '../localize/index';
 import { AUTO_SKIN, getAvailableSkins, isSkinName } from '../skins/index';
-import { badgesFor, dialBadges } from '../sensors';
+import { type SensorBadge, badgesFor, dialBadges } from '../sensors';
 import {
   canTogglePower,
   type HvacAction,
@@ -31,9 +32,21 @@ import {
   TURN_OFF,
   TURN_ON,
 } from '../types';
+import {
+  buildDetailData,
+  type ChangeActor,
+  type DetailData,
+  HISTORY_HOURS,
+  type HistoryStates,
+  type LogbookEntry,
+  userNames,
+} from './detail-data';
 import '../dial/dial';
 
 type SetTemperatureData = TemperatureChange & { entity_id: string };
+
+/** How the advanced screen is doing. */
+type DetailStatus = 'idle' | 'loading' | 'ready' | 'unavailable';
 
 /** A change waiting out `pending`, with the HVAC mode it was made in. */
 interface UnsentChange {
@@ -69,6 +82,12 @@ export class ThermostatDarkCard extends LitElement {
    * changed and came back before the change was sent.
    */
   private _hvacModeVersions = new Map<string, { mode: string | null; version: number }>();
+  /** Whether the advanced screen is open. */
+  @state() private _detailOpen = false;
+  /** What the advanced screen shows, once it has been loaded. */
+  @state() private _detail: DetailData | null = null;
+  /** How the loading of the advanced screen went. */
+  @state() private _detailStatus: DetailStatus = 'idle';
   /** What the last search for the entities of the thermostat found, and what it read. */
   private _discovered: {
     config: unknown;
@@ -138,6 +157,7 @@ export class ThermostatDarkCard extends LitElement {
             { name: 'show_power_toggle', selector: { boolean: {} } },
             { name: 'show_preset_indicator', selector: { boolean: {} } },
             { name: 'show_current_as_primary', selector: { boolean: {} } },
+            { name: 'detail_screen', selector: { boolean: {} } },
           ],
         },
         { name: 'theme', selector: { theme: {} } },
@@ -314,20 +334,23 @@ export class ThermostatDarkCard extends LitElement {
         ? ''
         : (this._config.name ?? (attrs.friendly_name as string) ?? '');
 
-    // The entities the card knows about, and the ones the dial draws out of
-    // them: the dial shows only what needs attention.
-    const shownBadges = dialBadges(
-      badgesFor(this.hass.states, this._badgeEntityIds()),
-      this._config.badges ?? 'auto',
-    );
+    // Every entity the card knows about, and the ones the dial draws out of
+    // them: the dial shows only what needs attention, while the advanced
+    // screen lists them all.
+    const badges = badgesFor(this.hass.states, this._badgeEntityIds());
+    const shownBadges = dialBadges(badges, this._config.badges ?? 'auto');
+    const detailScreen = this._config.detail_screen ?? false;
 
     return html`
       <ha-card>
-        ${name ? html`<div class="card-title">${name}</div>` : ''}
-        ${keyed(
-          // A fresh dial per entity, so an edit never carries over to another thermostat.
-          this._config.entity,
-          html`<thermostat-dial
+        ${name && !this._detailOpen ? html`<div class="card-title">${name}</div>` : ''}
+        ${
+          this._detailOpen
+            ? this._renderDetail(name, badges)
+            : keyed(
+                // A fresh dial per entity, so an edit never carries over to another thermostat.
+                this._config.entity,
+                html`<thermostat-dial
           .current_temperature=${currentTemp}
           .temperature=${temperature}
           .target_temp_low=${targetTempLow}
@@ -344,7 +367,8 @@ export class ThermostatDarkCard extends LitElement {
           .edit_timeout=${this._editTimeout}
           .idle_zone=${this._config.idle_zone}
           .show_ticks=${this._config.show_ticks ?? true}
-          .show_power_toggle=${showPowerToggle}
+          .show_power_toggle=${showPowerToggle && !detailScreen}
+          .show_detail_button=${detailScreen}
           .show_preset_indicator=${this._config.show_preset_indicator ?? true}
           .show_current_as_primary=${this._config.show_current_as_primary ?? true}
           .badges=${shownBadges}
@@ -357,11 +381,233 @@ export class ThermostatDarkCard extends LitElement {
           .status_text=${this._resolveStatusText()}
           @temperature-changed=${this._handleTemperatureChanged}
           @toggle=${this._handleToggle}
+          @open-detail=${this._handleOpenDetail}
           @more-info=${this._handleMoreInfo}
         ></thermostat-dial>`,
-        )}
+              )
+        }
       </ha-card>
     `;
+  }
+
+  // --- The advanced screen ---
+
+  /**
+   * The advanced screen of the card.
+   *
+   * It holds what the dial has no room for: who changed the setpoint last and
+   * what it was before, when the device was turned on and off, the entities
+   * the card was configured with — and the power button, which the dial gives
+   * up to make room for the button that opens this screen.
+   */
+  private _renderDetail(name: string, badges: SensorBadge[]): TemplateResult {
+    return html`
+      <div class="detail">
+        <div class="detail-header">
+          <button
+            class="detail-back"
+            @click=${this._handleCloseDetail}
+            aria-label=${localize('detail_back')}
+            title=${localize('detail_back')}
+          >
+            <svg viewBox="0 0 24 24"><path d=${ICON_PATHS.arrowLeft}></path></svg>
+          </button>
+          <span class="detail-title">${name}</span>
+        </div>
+
+        <div class="detail-body">
+          ${this._renderLastChange()}
+          ${this._renderPowerHistory()}
+          ${this._renderSensors(badges)}
+        </div>
+
+        ${this._renderPowerButton()}
+      </div>
+    `;
+  }
+
+  /** Who changed the setpoint last, and what it was before. */
+  private _renderLastChange(): TemplateResult {
+    if (this._detailStatus === 'loading' || this._detailStatus === 'idle') {
+      return html`<div class="detail-note">${localize('detail_loading')}</div>`;
+    }
+    if (this._detailStatus === 'unavailable') {
+      return html`<div class="detail-note">${localize('detail_unavailable')}</div>`;
+    }
+    const change = this._detail?.setpoints[0];
+    if (!change) {
+      return html`
+        <div class="detail-section">
+          <div class="detail-section__title">${localize('detail_last_change')}</div>
+          <div class="detail-note">${localize('detail_no_changes')}</div>
+        </div>
+      `;
+    }
+    return html`
+      <div class="detail-section">
+        <div class="detail-section__title">${localize('detail_last_change')}</div>
+        <div class="detail-change">
+          <span class="detail-change__values">
+            <span class="detail-change__from">${change.from}</span>
+            <span class="detail-change__arrow">→</span>
+            <span class="detail-change__to">${change.to}</span>
+          </span>
+          <span class="detail-change__meta">
+            ${this._renderActor(change.actor)} · ${this._formatTime(change.time)}
+          </span>
+        </div>
+      </div>
+    `;
+  }
+
+  /** When the device was turned on and off. */
+  private _renderPowerHistory(): TemplateResult {
+    const changes = this._detail?.modes.slice(0, 6) ?? [];
+    return html`
+      <div class="detail-section">
+        <div class="detail-section__title">${localize('detail_power_history')}</div>
+        ${
+          changes.length === 0
+            ? html`<div class="detail-note">${localize('detail_no_changes')}</div>`
+            : html`
+              <ul class="detail-list">
+                ${changes.map(
+                  (change) => html`
+                    <li class="detail-list__item">
+                      <span class="detail-list__when">${this._formatTime(change.time)}</span>
+                      <span class="detail-list__what">
+                        ${change.from ? this._modeName(change.from) : ''} →
+                        ${this._modeName(change.to)}
+                      </span>
+                    </li>
+                  `,
+                )}
+              </ul>
+            `
+        }
+      </div>
+    `;
+  }
+
+  /** The entities the card was configured with. */
+  private _renderSensors(badges: SensorBadge[]): TemplateResult | '' {
+    if (!badges.length) return '';
+    return html`
+      <div class="detail-section">
+        <div class="detail-section__title">${localize('detail_sensors')}</div>
+        <ul class="detail-list">
+          ${badges.map(
+            (badge) => html`
+              <li class="detail-list__item">
+                <span class="detail-list__icon">
+                  <svg viewBox="0 0 24 24"><path d=${badge.icon}></path></svg>
+                </span>
+                <span class="detail-list__name">${badge.name}</span>
+                <span class="detail-list__value ${badge.alert ? 'detail-list__value--alert' : ''}">
+                  ${badge.value}
+                </span>
+              </li>
+            `,
+          )}
+        </ul>
+      </div>
+    `;
+  }
+
+  /** The power button, which the dial gave up to make room for this screen. */
+  private _renderPowerButton(): TemplateResult {
+    const entity = this.hass.states[this._config.entity];
+    const mode = entity?.state ?? 'off';
+    const attrs = entity?.attributes ?? {};
+    const features = this._supportedFeatures(attrs);
+    if (!canTogglePower(mode, features)) return html``;
+    const turningOn = mode === 'off';
+    return html`
+      <button class="detail-power" @click=${this._handleToggle}>
+        <svg viewBox="0 0 24 24"><path d=${ICON_PATHS.power}></path></svg>
+        <span>${turningOn ? localize('detail_power_on') : localize('detail_power_off')}</span>
+      </button>
+    `;
+  }
+
+  /** Who made a change — the user behind it, or what made it. */
+  private _renderActor(actor: ChangeActor): string {
+    if (actor.userId) {
+      const name = userNames(this.hass.states).get(actor.userId);
+      return name ?? actor.userId;
+    }
+    if (actor.source) return localize('detail_automation');
+    return localize('detail_unknown');
+  }
+
+  /** The name of an HVAC mode, as the card writes it. */
+  private _modeName(mode: string): string {
+    const key = `mode_${mode}`;
+    const label = localize(key);
+    return label === key ? mode : label;
+  }
+
+  /** A moment in time, as the dashboard writes it. */
+  private _formatTime(seconds: number): string {
+    const date = new Date(seconds * 1000);
+    const locale = this.hass.language;
+    const time = date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+    const today = new Date();
+    if (date.toDateString() === today.toDateString()) return time;
+    const day = date.toLocaleDateString(locale, { month: 'short', day: 'numeric' });
+    return `${day} ${time}`;
+  }
+
+  /**
+   * Open the advanced screen and load what it shows.
+   *
+   * The history and the logbook are asked for together: the history says what
+   * the setpoint was, the logbook says who changed it.
+   */
+  private _handleOpenDetail(): void {
+    this._detailOpen = true;
+    void this._loadDetail();
+  }
+
+  private _handleCloseDetail(): void {
+    this._detailOpen = false;
+  }
+
+  private async _loadDetail(): Promise<void> {
+    const callWS = this.hass.callWS;
+    const entityId = this._config.entity;
+    if (!callWS) {
+      this._detailStatus = 'unavailable';
+      return;
+    }
+    this._detailStatus = 'loading';
+    const end = new Date();
+    const start = new Date(end.getTime() - HISTORY_HOURS * 60 * 60 * 1000);
+    try {
+      const [history, logbook] = await Promise.all([
+        callWS<HistoryStates>({
+          type: 'history/history_during_period',
+          start_time: start.toISOString(),
+          end_time: end.toISOString(),
+          entity_ids: [entityId],
+          // The attributes carry the setpoint, so they cannot be left out.
+          minimal_response: false,
+          no_attributes: false,
+        }),
+        callWS<LogbookEntry[]>({
+          type: 'logbook/get_events',
+          start_time: start.toISOString(),
+          entity_ids: [entityId],
+        }),
+      ]);
+      this._detail = buildDetailData(history, entityId, logbook ?? []);
+      this._detailStatus = 'ready';
+    } catch {
+      // Without the recorder there is no history to show. The rest of the
+      // screen — the entities and the power button — is still worth having.
+      this._detail = null;
+      this._detailStatus = 'unavailable';
+    }
   }
 
   private get _pending(): number {
@@ -585,6 +831,156 @@ export class ThermostatDarkCard extends LitElement {
         color: var(--error-color);
       }
 
+      /* --- The advanced screen --- */
+      .detail {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .detail-header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .detail-title {
+        font-size: 1.1em;
+        color: var(--secondary-text-color);
+        font-weight: 400;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .detail-back {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        flex: 0 0 auto;
+        padding: 0;
+        border: none;
+        border-radius: 50%;
+        background: var(--secondary-background-color);
+        color: var(--primary-text-color);
+        cursor: pointer;
+      }
+      .detail-back svg {
+        width: 20px;
+        height: 20px;
+        fill: currentColor;
+      }
+      .detail-back:hover {
+        background: var(--divider-color);
+      }
+      .detail-body {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .detail-section {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .detail-section__title {
+        font-size: 12px;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        color: var(--secondary-text-color);
+      }
+      .detail-note {
+        font-size: 13px;
+        color: var(--secondary-text-color);
+      }
+      .detail-change {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .detail-change__values {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        font-size: 22px;
+        font-weight: bold;
+      }
+      .detail-change__from {
+        color: var(--secondary-text-color);
+      }
+      .detail-change__arrow {
+        color: var(--secondary-text-color);
+        font-size: 16px;
+      }
+      .detail-change__meta {
+        font-size: 13px;
+        color: var(--secondary-text-color);
+      }
+      .detail-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .detail-list__item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+      }
+      .detail-list__icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+        flex: 0 0 auto;
+        color: var(--secondary-text-color);
+      }
+      .detail-list__icon svg {
+        width: 18px;
+        height: 18px;
+        fill: currentColor;
+      }
+      .detail-list__name {
+        flex: 1 1 auto;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .detail-list__value {
+        color: var(--secondary-text-color);
+      }
+      .detail-list__value--alert {
+        color: var(--error-color);
+        font-weight: bold;
+      }
+      .detail-list__when {
+        color: var(--secondary-text-color);
+        min-width: 72px;
+      }
+      .detail-power {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        padding: 10px 16px;
+        border: 1px solid var(--divider-color);
+        border-radius: 10px;
+        background: var(--secondary-background-color);
+        color: var(--primary-text-color);
+        font-size: 14px;
+        font-family: inherit;
+        cursor: pointer;
+      }
+      .detail-power svg {
+        width: 18px;
+        height: 18px;
+        fill: currentColor;
+      }
+      .detail-power:hover {
+        background: var(--divider-color);
+      }
     `;
   }
 }
