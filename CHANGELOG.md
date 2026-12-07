@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.2.3](https://github.com/ciotlosm/lovelace-thermostat-dark-card/compare/v3.2.2...v3.2.3) (2026-12-07)
+
+
+### Documentation
+
+* refresh the README images and structure ([#446](https://github.com/ciotlosm/lovelace-thermostat-dark-card/issues/446)) ([8de654c](https://github.com/ciotlosm/lovelace-thermostat-dark-card/commit/8de654c60f44f957e493a1fa5ebb3a69c0c984d5))
+
 ## [3.2.2](https://github.com/ciotlosm/lovelace-thermostat-dark-card/compare/v3.2.1...v3.2.2) (2026-12-07)
 
 
