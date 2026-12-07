@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.3.0](https://github.com/ciotlosm/lovelace-thermostat-dark-card/compare/v3.2.3...v3.3.0) (2026-12-07)
+
+
+### Features
+
+* suggest the card for climate entities and make the primary temperature optional ([#449](https://github.com/ciotlosm/lovelace-thermostat-dark-card/issues/449)) ([bba3021](https://github.com/ciotlosm/lovelace-thermostat-dark-card/commit/bba30218247e4d239af2e8f98d9efd9436fe0729))
+
 ## [3.2.3](https://github.com/ciotlosm/lovelace-thermostat-dark-card/compare/v3.2.2...v3.2.3) (2026-12-07)
 
 
