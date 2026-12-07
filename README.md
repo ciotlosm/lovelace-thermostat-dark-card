@@ -141,6 +141,25 @@ so a 68.9 °F setpoint reads 69.
 Only the text is rounded. The card keeps working with the exact value the entity reports: the
 tick ring, the pointer and every setpoint it sends to Home Assistant use full precision.
 
+### Which temperature leads the middle
+
+One temperature is the big number in the middle of the dial and the other one rides the rim.
+By default the **current** temperature leads and the setpoint rides the rim. Set
+`show_current_as_primary: false` to give the setpoint the middle instead — the layout
+Home Assistant's own thermostat card uses.
+
+```yaml
+type: custom:thermostat-dark-card
+entity: climate.living_room
+show_current_as_primary: false
+```
+
+The option carries the name Home Assistant gives it, so the same config means the same thing in
+both cards. The default differs, because this card has always led with the current temperature.
+
+Either way, the setpoint takes the middle while you are editing it — it is the value the
+chevrons change.
+
 ## Configuration
 
 ### UI Options
@@ -159,6 +178,7 @@ These are available in the visual card editor:
 | `status_entity` | string | — | Entity whose state is shown as text above temperature |
 | `show_power_toggle` | boolean | `true` | Show power on/off button |
 | `show_preset_indicator` | boolean | `true` | Show preset mode icon |
+| `show_current_as_primary` | boolean | `true` | Show the current temperature as the big number in the middle of the dial, and the setpoint on the rim. `false` gives the setpoint the middle instead ([details](#which-temperature-leads-the-middle)) |
 | `theme` | string | — | A Home Assistant theme for this card alone ([details](#skin-and-home-assistants-theme-option)) |
 | `pending` | number | `3` | Seconds after the last change before it is sent; `0` sends at once ([details](#when-a-change-reaches-home-assistant)) |
 | `edit_timeout` | number | `pending` | Seconds without a touch before the dial leaves edit mode; at least `pending` and 1 ([details](#when-a-change-reaches-home-assistant)) |

@@ -1137,3 +1137,19 @@ describe('thermostat-dark-card and a theme of its own', () => {
     expect(card.style.getPropertyValue('--primary-text-color')).toBe('');
   });
 });
+
+describe('thermostat-dark-card and the primary temperature', () => {
+  it('leads with the current temperature by default', async () => {
+    const { dial } = await renderCard(climateEntity({ temperature: 68, current_temperature: 70 }));
+
+    expect(dial().show_current_as_primary).toBe(true);
+  });
+
+  it('passes the option through to the dial', async () => {
+    const { dial } = await renderCard(climateEntity({ temperature: 68, current_temperature: 70 }), {
+      show_current_as_primary: false,
+    });
+
+    expect(dial().show_current_as_primary).toBe(false);
+  });
+});

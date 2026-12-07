@@ -28,6 +28,18 @@ export interface ThermostatCardConfig {
   show_ticks?: boolean;
   show_power_toggle?: boolean;
   show_preset_indicator?: boolean;
+  /**
+   * Whether the current temperature leads the middle of the dial.
+   *
+   * The option is named after Home Assistant's own thermostat card, so a
+   * config means the same thing in both. The default differs: this card has
+   * always led with the current temperature, and `false` gives the target the
+   * middle instead.
+   *
+   * The setpoint takes the middle while the dial is being edited either way
+   * — that is the value the user is changing.
+   */
+  show_current_as_primary?: boolean;
   readonly?: boolean;
   num_ticks?: number;
   tick_degrees?: number;

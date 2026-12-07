@@ -188,6 +188,13 @@
         <label for="readonly_mode">Read-only</label>
       </div>
 
+      <div class="toggle">
+        <input type="checkbox" id="current_as_primary" checked>
+        <label for="current_as_primary">Current temperature leads the middle</label>
+      </div>
+      <p class="hint">Which temperature is the big number in the middle. Unchecked, the setpoint
+        takes the middle — the layout Home Assistant's own thermostat card uses.</p>
+
       <div class="control">
         <label for="preset_mode">Preset Mode</label>
         <select id="preset_mode">
@@ -336,6 +343,13 @@
         dial.removeAttribute('readonly');
       }
     });
+
+    // Which temperature leads the middle of the dial.
+    const currentAsPrimary = document.getElementById('current_as_primary');
+    currentAsPrimary.addEventListener('change', e => {
+      dial.show_current_as_primary = e.target.checked;
+    });
+    dial.show_current_as_primary = currentAsPrimary.checked;
   </script>
 </body>
 </html>
