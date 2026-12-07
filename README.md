@@ -12,7 +12,7 @@ A round, Nest-style thermostat dial for Home Assistant that follows your dashboa
 
 <!-- Add screenshot: place your preview image at docs/preview.png -->
 <p align="center">
-  <img src="https://raw.githubusercontent.com/ciotlosm/lovelace-thermostat-dark-card/main/docs/preview.png" alt="Thermostat Dark Card" width="340">
+  <img src="https://raw.githubusercontent.com/ciotlosm/lovelace-thermostat-dark-card/main/docs/preview.png" alt="Thermostat Dark Card" width="280">
 </p>
 
 **Requires Home Assistant 2024.1 or newer.** Installing from the Marketplace needs 2026.11 or newer.
@@ -202,13 +202,13 @@ Assistant theme — see [Three layers: theme, card theme, skin](#three-layers-th
 **The default skin follows your dashboard**
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/ciotlosm/lovelace-thermostat-dark-card/main/docs/skins-auto.png" alt="The auto skin on a light and on a dark dashboard" width="660">
+  <img src="https://raw.githubusercontent.com/ciotlosm/lovelace-thermostat-dark-card/main/docs/skins-auto.png" alt="The auto skin on a light and on a dark dashboard" width="480">
 </p>
 
 **The other skins look the same on every dashboard**
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/ciotlosm/lovelace-thermostat-dark-card/main/docs/skins-fixed.png" alt="The dark, light, transparent and glassy skins" width="940">
+  <img src="https://raw.githubusercontent.com/ciotlosm/lovelace-thermostat-dark-card/main/docs/skins-fixed.png" alt="The dark, light, transparent and glassy skins" width="640">
 </p>
 
 `dark` and `light` hardcode every color. `transparent` and `glassy` draw no disc,
@@ -242,7 +242,7 @@ look the same everywhere, which is what you want when a card sits on a shared
 wall tablet. Use `light` if you want the solid orange disc on a light dashboard.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/ciotlosm/lovelace-thermostat-dark-card/main/docs/theme-comparison.png" alt="The auto skin before and after 3.0 — on a light dashboard the state color moved from the disc to the number" width="640">
+  <img src="https://raw.githubusercontent.com/ciotlosm/lovelace-thermostat-dark-card/main/docs/theme-comparison.png" alt="The auto skin before and after 3.0 — on a light dashboard the state color moved from the disc to the number" width="480">
 </p>
 
 #### Three layers: theme, card theme, skin
