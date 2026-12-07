@@ -1,6 +1,6 @@
 # Thermostat Dark Card
 
-[English](README.md) | 🌐 Supports: English, 中文 (Chinese Simplified), 繁體中文 (Chinese Traditional), Slovenčina (Slovak)
+[English](https://github.com/ciotlosm/lovelace-thermostat-dark-card/blob/main/README.md) | 🌐 Supports: English, 中文 (Chinese Simplified), 繁體中文 (Chinese Traditional), Slovenčina (Slovak)
 
 [![Marketplace | HACS](https://img.shields.io/badge/Marketplace%20%7C%20HACS-Default-orange.svg?style=for-the-badge)](https://hacs.xyz/docs/marketplace/)
 [![GitHub Release](https://img.shields.io/github/v/release/ciotlosm/lovelace-thermostat-dark-card?style=for-the-badge)](https://github.com/ciotlosm/lovelace-thermostat-dark-card/releases)
@@ -8,10 +8,22 @@
 [![License](https://img.shields.io/github/license/ciotlosm/lovelace-thermostat-dark-card?style=for-the-badge)](https://github.com/ciotlosm/lovelace-thermostat-dark-card/blob/main/LICENSE)
 [![Downloads](https://img.shields.io/github/downloads/ciotlosm/lovelace-thermostat-dark-card/total?style=for-the-badge)](https://github.com/ciotlosm/lovelace-thermostat-dark-card/releases)
 
-A Nest-style thermostat card for Home Assistant with a round dial interface. Supports single and dual (heat/cool) setpoints, preset modes, and multiple skins.
+A round, Nest-style thermostat dial for Home Assistant that follows your dashboard theme — no YAML needed.
 
 <!-- Add screenshot: place your preview image at docs/preview.png -->
-![Thermostat Dark Card](docs/preview.png)
+<p align="center">
+  <img src="https://raw.githubusercontent.com/ciotlosm/lovelace-thermostat-dark-card/main/docs/preview.png" alt="Thermostat Dark Card" width="340">
+</p>
+
+**Requires Home Assistant 2024.1 or newer.** Installing from the Marketplace needs 2026.11 or newer.
+
+📦 [Installation](#installation) · 🎛️ [Add a card](#add-a-card) · 🎨 [Skins](#skins) · ⚙️ [Configuration](#configuration) · 🩺 [Troubleshooting](#troubleshooting) · 📝 [Changelog](https://github.com/ciotlosm/lovelace-thermostat-dark-card/blob/main/CHANGELOG.md)
+
+## Contents
+
+- [Installation](#installation) · [Add a card](#add-a-card) · [Interaction](#interaction) · [Temperature display](#temperature-display)
+- [Configuration](#configuration) — [UI options](#ui-options) · [Advanced](#advanced-options-yaml-only) · [Expert](#expert-options-use-at-your-own-risk) · [Skins](#skins) · [Colors](#color-overrides) · [Preset icons](#preset-icons) · [External sensor](#external-temperature-sensor) · [No temperature reported](#when-no-temperature-is-reported) · [HVAC modes](#hvac-modes)
+- [Troubleshooting](#troubleshooting) · [Help translate](#help-translate) · [Contributing](#contributing) · [License](#license)
 
 **Key features:**
 - Pure SVG rendering — lightweight, no images, optimized for low bandwidth
@@ -20,7 +32,7 @@ A Nest-style thermostat card for Home Assistant with a round dial interface. Sup
 - Chevron controls with finger-sized touch targets on narrow cards
 - Predictive state feedback while editing
 - Follows the Home Assistant theme — light and dark, with your theme's colors
-- Fixed dark, light and transparent skins if you prefer them
+- Fixed dark, light, transparent and glassy skins if you prefer them
 - Preset mode indicators (eco, away, home, sleep, boost, comfort, activity)
 - Responsive — scales to any card size
 
@@ -67,7 +79,15 @@ resource to add by hand.
 > Dashboard resources move to `/local/community/<repository name>/` — the old
 > `/hacsfiles/` paths keep working.
 
-## Usage
+## Add a card
+
+1. Open a dashboard and choose **Edit dashboard**.
+2. Select **Add card**.
+3. Search for **Thermostat Dark Card**.
+4. Pick your climate entity — the editor pre-selects the first `climate.*` entity it finds.
+5. Save. Every option in [UI Options](#ui-options) can be set in the visual editor; the rest is YAML.
+
+For dashboard YAML, start with this and replace the entity with your own:
 
 ```yaml
 type: custom:thermostat-dark-card
@@ -179,6 +199,21 @@ Assistant theme — see [Three layers: theme, card theme, skin](#three-layers-th
 | `transparent` | No disc background, so the card background shows through. Text and ticks follow the Home Assistant theme |
 | `glassy` | Like `transparent`, with a cyan accent for the active arc |
 
+**The default skin follows your dashboard**
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/ciotlosm/lovelace-thermostat-dark-card/main/docs/skins-auto.png" alt="The auto skin on a light and on a dark dashboard" width="660">
+</p>
+
+**The other skins look the same on every dashboard**
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/ciotlosm/lovelace-thermostat-dark-card/main/docs/skins-fixed.png" alt="The dark, light, transparent and glassy skins" width="940">
+</p>
+
+`dark` and `light` hardcode every color. `transparent` and `glassy` draw no disc,
+but their text and ticks still come from the Home Assistant theme.
+
 ```yaml
 type: custom:thermostat-dark-card
 entity: climate.living_room
@@ -206,7 +241,9 @@ The `dark` and `light` skins ignore the Home Assistant theme on purpose: they
 look the same everywhere, which is what you want when a card sits on a shared
 wall tablet. Use `light` if you want the solid orange disc on a light dashboard.
 
-![Skins on a light and a dark dashboard](docs/theme-comparison.png)
+<p align="center">
+  <img src="https://raw.githubusercontent.com/ciotlosm/lovelace-thermostat-dark-card/main/docs/theme-comparison.png" alt="The auto skin before and after 3.0 — on a light dashboard the state color moved from the disc to the number" width="640">
+</p>
 
 #### Three layers: theme, card theme, skin
 
@@ -372,40 +409,43 @@ The card follows Home Assistant's rules for climate entities:
   schedule of its own, or it neither heats nor cools. The dial keeps the action the entity
   reports instead of guessing one from the setpoint.
 
-## Features
+## Troubleshooting
 
-- **Single and dual mode** — Automatically adapts based on entity attributes
-- **Missing-temperature warning** — Shows a warning sign instead of a temperature when the
-  thermostat does not report one, rather than an empty or broken card
-- **Home Assistant's HVAC modes** — The setpoint follows the mode: a range in `heat_cool`, a
-  single target everywhere else, and nothing to change for a device that reports no setpoint
-- **Chevron controls** — Tap the up/down arrows to adjust the target temperature. The touch
-  targets grow on narrow cards so they stay easy to hit with a finger
-- **Ring drag** — Drag on the tick ring to set the temperature. A plain tap on the ring does
-  nothing, so a stray finger can never move the setpoint
-- **Predictive feedback** — Disc color fades to show predicted heating/cooling state while editing
-- **Preset indicators** — Shows a leaf for eco and away, a house for home, a moon for sleep, a flame for
-  boost, a sun for comfort and a person for activity
-- **Theme-aware** — The default `auto` skin follows the Home Assistant theme: your colors,
-  your light or dark mode, repainted the moment you switch
-- **A theme of its own** — Point the card at a Home Assistant theme with `theme:`, and it uses
-  that theme's colors on that card alone
-- **More-info dialog** — Long-press (mobile) or right-click (desktop) opens the HA entity dialog
-- **Responsive** — Scales to fit any card size
+**The card is missing, or still the old version.** Reload the browser with the cache bypassed
+(`Ctrl+Shift+R` / `Cmd+Shift+R`). After upgrading to Home Assistant 2026.11 the dashboard resource
+moves to `/local/community/lovelace-thermostat-dark-card/` — the old `/hacsfiles/` path keeps working.
 
-## Releasing (maintainers)
+**The console says `there is no theme named "light"`.** A leftover 2.x option. The skin is called
+`skin:` now — see [Migrating from 2.x](#skin-and-home-assistants-theme-option).
 
-Releases run through [release-please](https://github.com/googleapis/release-please-action). Merging a
-feature PR opens a `chore(main): release X.Y.Z` PR, and merging that one publishes the GitHub release with
-the built `thermostat-dark-card.js` attached.
+**The dial shows a warning sign instead of a temperature.** The entity reports no current
+temperature — see [When No Temperature Is Reported](#when-no-temperature-is-reported).
 
-**The release PR needs its workflow run approved before it can be merged** — `release-please` creates its
-branch with `GITHUB_TOKEN`, and GitHub holds the workflows that run on such a branch in an
-approval-required state. In the GitHub UI this is the **Approve workflows to run** banner on the release
-PR — one click.
+**There is no setpoint control, or no power button.** The device reports no setpoint, or cannot be
+turned off and on — see [HVAC Modes](#hvac-modes).
 
-The complete runbook, including the command line steps, is in
-[CONTRIBUTING.md](CONTRIBUTING.md#release-process).
+**A skin does not look like the screenshots.** An unknown `skin:` value falls back to `auto`.
+
+**A change was lost.** Closing the app or reloading the page while a change is waiting out `pending`
+drops it — see [When a change reaches Home Assistant](#when-a-change-reaches-home-assistant).
+
+## Help translate
+
+The card ships English, Simplified Chinese, Traditional Chinese and Slovak, and it follows the
+language of your Home Assistant dashboard. A new language is one file:
+
+1. Copy [`src/localize/languages/en.json`](https://github.com/ciotlosm/lovelace-thermostat-dark-card/blob/main/src/localize/languages/en.json)
+   to `src/localize/languages/<locale>.json` (`fr.json`, `de.json`, …)
+2. Translate the values and keep the keys as they are
+3. Open a pull request — the build picks the file up on its own, and CI reports any key that is
+   missing against `en.json`
+
+## Contributing
+
+Pull requests are welcome. The workflow, the release process and the commit conventions are in
+[CONTRIBUTING.md](https://github.com/ciotlosm/lovelace-thermostat-dark-card/blob/main/CONTRIBUTING.md);
+the local setup is in
+[DEVELOPMENT.md](https://github.com/ciotlosm/lovelace-thermostat-dark-card/blob/main/DEVELOPMENT.md).
 
 ## License
 
