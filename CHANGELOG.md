@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.2.2](https://github.com/ciotlosm/lovelace-thermostat-dark-card/compare/v3.2.1...v3.2.2) (2026-12-07)
+
+
+### Miscellaneous Chores
+
+* **deps-dev:** bump @biomejs/biome from 2.6.8 to 2.6.9 ([#444](https://github.com/ciotlosm/lovelace-thermostat-dark-card/issues/444)) ([5708355](https://github.com/ciotlosm/lovelace-thermostat-dark-card/commit/5708355a62ef401ad89120c93315ff74e428946b))
+* **deps-dev:** bump vite from 8.3.8 to 8.4.0 ([#443](https://github.com/ciotlosm/lovelace-thermostat-dark-card/issues/443)) ([e5a6a82](https://github.com/ciotlosm/lovelace-thermostat-dark-card/commit/e5a6a829593ffe4c730892fd687676a33d94334d))
+
 ## [3.2.1](https://github.com/ciotlosm/lovelace-thermostat-dark-card/compare/v3.2.0...v3.2.1) (2026-12-05)
 
 
