@@ -24,7 +24,7 @@
     "lit": "^3.3.2"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.8",
+    "@biomejs/biome": "^2.6.9",
     "happy-dom": "^21.0.4",
     "terser": "^5.51.4",
     "typescript": "^7.0.2",
