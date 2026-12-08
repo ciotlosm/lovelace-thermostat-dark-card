@@ -256,10 +256,13 @@ second screen, which holds what the dial has no room for. The screen is laid ove
 the dial, so the card keeps the height it has on the dial screen, and it turns
 like a small book of pages:
 
-- **Last change** — who changed the setpoint last, and what it was before
-- **Power history** — when the device was turned on and off
-- **Sensors** — every entity of the card, with its value (this page is left out
-  when the card has no entities)
+- **Last change** — who changed the setpoint last, and what it was before, drawn on
+  an arc of the range the thermostat can be set to
+- **Power history** — when the device was turned on and off, as a bar of the last
+  48 hours above the list of changes
+- **Sensors** — every entity of the card, with its value; a reading in percent
+  fills a ring around its icon (this page is left out when the card has no
+  entities)
 
 Move between the pages by swiping or scrolling sideways, with the dots, or with the
 arrows. The power button the dial gave up sits in the header, so that it is on

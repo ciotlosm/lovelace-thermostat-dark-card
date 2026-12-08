@@ -5,6 +5,7 @@ import {
   html,
   LitElement,
   type PropertyValues,
+  svg,
   type TemplateResult,
 } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
@@ -41,6 +42,21 @@ import {
   type LogbookEntry,
   userNames,
 } from './detail-data';
+import {
+  ARC_SIZE,
+  arcPath,
+  arcPoint,
+  gaugeScale,
+  numbersOf,
+  percentOf,
+  RING_LENGTH,
+  RING_RADIUS,
+  RING_SIZE,
+  ringOffset,
+  type Scale,
+  timelineSegments,
+  timelineState,
+} from './detail-graphics';
 import '../dial/dial';
 
 type SetTemperatureData = TemperatureChange & { entity_id: string };
@@ -56,6 +72,7 @@ interface UnsentChange {
 }
 
 const MS_PER_SECOND = 1000;
+const SECONDS_PER_HOUR = 3600;
 /** The shortest edit mode, in seconds: long enough to reach the arrows after the dial opens. */
 const MIN_EDIT_TIMEOUT = 1;
 
@@ -421,18 +438,22 @@ export class ThermostatDarkCard extends LitElement {
    * screen, sits in the header so that it is on every page.
    */
   private _renderDetail(name: string, badges: SensorBadge[]): TemplateResult {
+    // Temporary, for the design review: which of the two looks the screen wears.
+    const variant = this._config.detail_variant === 'flat' ? 'flat' : 'disc';
     // A page without anything on it is left out, so the dots never lead to a
     // blank page.
     const pages: { title: string; body: TemplateResult | '' }[] = [
       { title: localize('detail_last_change'), body: this._renderLastChange() },
-      { title: localize('detail_power_history'), body: this._renderPowerHistory() },
+      {
+        title: localize('detail_power_history'),
+        // The disc has less room than the card: it lists the newest changes only.
+        body: this._renderPowerHistory(variant === 'disc' ? 4 : 6),
+      },
     ];
     if (badges.length) {
       pages.push({ title: localize('detail_sensors'), body: this._renderSensors(badges) });
     }
     const last = pages.length - 1;
-    // Temporary, for the design review: which of the two looks the screen wears.
-    const variant = this._config.detail_variant === 'flat' ? 'flat' : 'disc';
     const pager = html`
       <div class="detail-pager" @scroll=${this._handlePagerScroll}>
         ${pages.map((page) => html`<section class="detail-page">${page.body}</section>`)}
@@ -513,6 +534,14 @@ export class ThermostatDarkCard extends LitElement {
     };
   }
 
+  /** The range the thermostat can be set to, as the entity publishes it. */
+  private _setpointRange(): { min: number | null; max: number | null } {
+    const attrs = this.hass.states[this._config.entity]?.attributes ?? {};
+    const number = (value: unknown): number | null =>
+      typeof value === 'number' && Number.isFinite(value) ? value : null;
+    return { min: number(attrs.min_temp), max: number(attrs.max_temp) };
+  }
+
   /** Who changed the setpoint last, and what it was before. */
   private _renderLastChange(): TemplateResult {
     if (this._detailStatus === 'loading' || this._detailStatus === 'idle') {
@@ -530,9 +559,14 @@ export class ThermostatDarkCard extends LitElement {
         </div>
       `;
     }
+    const from = numbersOf(change.from);
+    const to = numbersOf(change.to);
+    const range = this._setpointRange();
+    const scale = gaugeScale([...from, ...to], range.min, range.max);
     return html`
       <div class="detail-section">
         <div class="detail-section__title">${localize('detail_last_change')}</div>
+        ${scale ? this._renderChangeArc(from, to, scale) : ''}
         <div class="detail-change">
           <span class="detail-change__values">
             <span class="detail-change__from">${change.from}</span>
@@ -547,12 +581,79 @@ export class ThermostatDarkCard extends LitElement {
     `;
   }
 
+  /**
+   * Where the setpoint moved on the scale of the thermostat.
+   *
+   * The arc is the whole range the device can be set to, the piece between the
+   * two values is the move, and the dots are the values themselves: hollow
+   * where it was, filled where it is now. A setpoint that is a range puts a dot
+   * on each of its ends.
+   */
+  private _renderChangeArc(from: number[], to: number[], scale: Scale): TemplateResult {
+    const points = [
+      ...from.map((value) => ({ value, current: false })),
+      ...to.map((value) => ({ value, current: true })),
+    ];
+    const lowest = arcPoint(scale.min, scale);
+    const highest = arcPoint(scale.max, scale);
+    // The pieces that are added from an expression are drawn with `svg`: a
+    // template of its own would be read as HTML, and an HTML circle is not
+    // drawn at all.
+    return html`
+      <svg class="detail-arc" viewBox="0 0 ${ARC_SIZE} ${ARC_SIZE}" aria-hidden="true">
+        <path class="detail-arc__track" d=${arcPath(scale.min, scale.max, scale)}></path>
+        ${
+          from.length > 0 && to.length > 0
+            ? svg`<path class="detail-arc__move" d=${arcPath(from[0], to[0], scale)}></path>`
+            : ''
+        }
+        ${points.map((point) => {
+          const at = arcPoint(point.value, scale);
+          return svg`
+            <circle
+              class="detail-arc__point ${point.current ? 'detail-arc__point--current' : ''}"
+              cx=${at.x}
+              cy=${at.y}
+              r="5"
+            ></circle>
+          `;
+        })}
+        <text class="detail-arc__label" x=${lowest.x} y="95" text-anchor="middle">${scale.min}</text>
+        <text class="detail-arc__label" x=${highest.x} y="95" text-anchor="middle">${scale.max}</text>
+      </svg>
+    `;
+  }
+
   /** When the device was turned on and off. */
-  private _renderPowerHistory(): TemplateResult {
-    const changes = this._detail?.modes.slice(0, 6) ?? [];
+  private _renderPowerHistory(rows: number): TemplateResult {
+    const modes = this._detail?.modes ?? [];
+    const changes = modes.slice(0, rows);
+    const now = Math.floor(Date.now() / MS_PER_SECOND);
+    const window = HISTORY_HOURS * SECONDS_PER_HOUR;
+    const segments = timelineSegments(modes, now, window);
     return html`
       <div class="detail-section">
         <div class="detail-section__title">${localize('detail_power_history')}</div>
+        ${
+          modes.length > 0
+            ? html`
+              <div class="detail-timeline" aria-hidden="true">
+                ${segments.map(
+                  (segment) => html`
+                    <span
+                      class="detail-timeline__segment detail-timeline__segment--${timelineState(segment.mode)}"
+                      style=${`flex-grow: ${Math.max(segment.end - segment.start, 1)}`}
+                    ></span>
+                  `,
+                )}
+              </div>
+              <div class="detail-timeline__scale" aria-hidden="true">
+                <span>${this._formatTime(now - window)}</span>
+                <span>${this._formatTime(now)}</span>
+              </div>
+            `
+            : ''
+        }
         ${
           changes.length === 0
             ? html`<div class="detail-note">${localize('detail_no_changes')}</div>`
@@ -579,23 +680,54 @@ export class ThermostatDarkCard extends LitElement {
   /** The entities the card was configured with. */
   private _renderSensors(badges: SensorBadge[]): TemplateResult | '' {
     if (!badges.length) return '';
+    const middle = RING_SIZE / 2;
     return html`
       <div class="detail-section">
         <div class="detail-section__title">${localize('detail_sensors')}</div>
         <ul class="detail-list">
-          ${badges.map(
-            (badge) => html`
-              <li class="detail-list__item">
+          ${badges.map((badge) => {
+            const percent = percentOf(badge.value);
+            // A reading that is no percentage has no gauge to fill, so it is
+            // drawn without a ring: a ring always means "this much".
+            return html`
+              <li class="detail-list__item ${badge.alert ? 'detail-list__item--alert' : ''}">
                 <span class="detail-list__icon">
-                  <svg viewBox="0 0 24 24"><path d=${badge.icon}></path></svg>
+                  ${
+                    percent === null
+                      ? ''
+                      : html`
+                        <svg
+                          class="detail-ring"
+                          viewBox="0 0 ${RING_SIZE} ${RING_SIZE}"
+                          aria-hidden="true"
+                        >
+                          <circle
+                            class="detail-ring__track"
+                            cx=${middle}
+                            cy=${middle}
+                            r=${RING_RADIUS}
+                          ></circle>
+                          <circle
+                            class="detail-ring__value"
+                            cx=${middle}
+                            cy=${middle}
+                            r=${RING_RADIUS}
+                            stroke-dasharray="${RING_LENGTH} ${RING_LENGTH}"
+                            stroke-dashoffset=${ringOffset(percent)}
+                            transform="rotate(-90 ${middle} ${middle})"
+                          ></circle>
+                        </svg>
+                      `
+                  }
+                  <svg class="detail-icon" viewBox="0 0 24 24"><path d=${badge.icon}></path></svg>
                 </span>
                 <span class="detail-list__name">${badge.name}</span>
                 <span class="detail-list__value ${badge.alert ? 'detail-list__value--alert' : ''}">
                   ${badge.value}
                 </span>
               </li>
-            `,
-          )}
+            `;
+          })}
         </ul>
       </div>
     `;
@@ -1100,6 +1232,10 @@ export class ThermostatDarkCard extends LitElement {
       }
       .detail-list {
         list-style: none;
+        /* A list brings a padding and a margin of its own, which would set the
+           rows in from the edge the title above them sits on. */
+        margin: 0;
+        padding: 0;
         display: flex;
         flex-direction: column;
         gap: 6px;
@@ -1110,18 +1246,40 @@ export class ThermostatDarkCard extends LitElement {
         gap: 8px;
         font-size: 14px;
       }
+      /* The icon of a row sits in a ring: the reading fills it, the way a
+         gauge does, and the icon stays in the middle. */
       .detail-list__icon {
+        position: relative;
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 20px;
-        height: 20px;
+        width: 32px;
+        height: 32px;
         flex: 0 0 auto;
         color: var(--secondary-text-color);
       }
-      .detail-list__icon svg {
-        width: 18px;
-        height: 18px;
+      .detail-ring {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        fill: none;
+        stroke-width: 3.5;
+      }
+      .detail-ring__track {
+        stroke: currentColor;
+        opacity: 0.25;
+      }
+      .detail-ring__value {
+        stroke: currentColor;
+        stroke-linecap: round;
+      }
+      .detail-list__item--alert .detail-ring__value {
+        stroke: var(--error-color);
+      }
+      .detail-icon {
+        width: 16px;
+        height: 16px;
         fill: currentColor;
       }
       .detail-list__name {
@@ -1142,19 +1300,92 @@ export class ThermostatDarkCard extends LitElement {
         min-width: 72px;
       }
 
+      /* The arc of the last change: the range of the thermostat, the move
+         between the two setpoints, and a dot on each of them. */
+      .detail-arc {
+        align-self: center;
+        width: 108px;
+        height: 108px;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+      }
+      .detail-arc__track {
+        stroke-width: 3;
+        opacity: 0.28;
+      }
+      .detail-arc__move {
+        stroke-width: 8;
+      }
+      .detail-arc__point {
+        fill: var(--detail-surface, var(--card-background-color));
+        stroke-width: 3;
+      }
+      .detail-arc__point--current {
+        fill: currentColor;
+      }
+      .detail-arc__label {
+        fill: currentColor;
+        stroke: none;
+        font-size: 9px;
+        opacity: 0.7;
+      }
+
+      /* The timeline of the power history: one stretch for every state the
+         device was in, as wide as the state lasted. */
+      .detail-timeline {
+        display: flex;
+        gap: 2px;
+        height: 10px;
+      }
+      .detail-timeline__segment {
+        flex: 1 1 0;
+        min-width: 2px;
+        border-radius: 999px;
+        background: currentColor;
+      }
+      .detail-timeline__segment--off {
+        opacity: 0.25;
+      }
+      .detail-timeline__segment--unknown {
+        opacity: 0.12;
+      }
+      .detail-timeline__scale {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+        color: var(--secondary-text-color);
+      }
+
       /* --- The screen in the colours and the type of the dial --- */
       .detail--flat .detail-page {
-        /* The block sits in the middle of the card, as it does in the disc. */
+        /* The block sits in the middle of the card, as it does in the disc: a
+           column of its own, as wide on one page as on the next. */
         justify-content: safe center;
+        align-items: center;
+      }
+      .detail--flat .detail-section {
+        width: 100%;
+        max-width: var(--detail-column, 280px);
+      }
+      .detail--flat .detail-arc {
+        color: var(--detail-accent, var(--primary-text-color));
       }
       .detail--flat .detail-section__title {
         color: var(--detail-accent, var(--secondary-text-color));
         font-weight: 700;
         letter-spacing: 1px;
+        /* Over the middle of the column, the way the name of the card sits
+           over the middle of the header. */
+        text-align: center;
+      }
+      .detail--flat .detail-change {
+        align-items: center;
       }
       .detail--flat .detail-note,
       .detail--flat .detail-change__meta,
-      .detail--flat .detail-list__when {
+      .detail--flat .detail-list__when,
+      .detail--flat .detail-timeline__scale {
         color: var(--primary-text-color);
         opacity: 0.75;
       }
@@ -1214,6 +1445,8 @@ export class ThermostatDarkCard extends LitElement {
         display: block;
         background: var(--detail-accent, var(--secondary-background-color));
         color: var(--detail-on-accent, #fff);
+        /* The drawings that are cut out of the disc take its colour. */
+        --detail-surface: var(--detail-accent, var(--secondary-background-color));
       }
       /* The ring of ticks around the rim, the way the dial draws it. */
       .detail--disc .detail-face::before {
@@ -1252,6 +1485,9 @@ export class ThermostatDarkCard extends LitElement {
       .detail--disc .detail-section {
         align-items: center;
         gap: 4px;
+        /* The section spans the disc, or every drawing in it would shrink to
+           the width of the text beside it. */
+        width: 100%;
       }
       .detail--disc .detail-section__title {
         color: currentColor;
@@ -1296,6 +1532,23 @@ export class ThermostatDarkCard extends LitElement {
       .detail--disc .detail-list__value--alert {
         color: currentColor;
         font-weight: 700;
+      }
+      /* The drawings of the disc wear the colour of the disc, and span it. */
+      .detail--disc .detail-arc {
+        width: 104px;
+        height: 104px;
+      }
+      .detail--disc .detail-timeline,
+      .detail--disc .detail-timeline__scale,
+      .detail--disc .detail-list {
+        width: 100%;
+      }
+      .detail--disc .detail-timeline__scale {
+        color: currentColor;
+        opacity: 0.75;
+      }
+      .detail--disc .detail-list__item--alert .detail-ring__value {
+        stroke: currentColor;
       }
     `;
   }
