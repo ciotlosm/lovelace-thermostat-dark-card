@@ -73,6 +73,14 @@ interface UnsentChange {
 
 const MS_PER_SECOND = 1000;
 const SECONDS_PER_HOUR = 3600;
+/**
+ * How many changes of the power history the screen lists.
+ *
+ * The timeline above them already shows every change of the window; the list
+ * is there to name them, and the disc has room for this many before a page
+ * would have to scroll.
+ */
+const POWER_HISTORY_ROWS = 4;
 /** The shortest edit mode, in seconds: long enough to reach the arrows after the dial opens. */
 const MIN_EDIT_TIMEOUT = 1;
 
@@ -438,17 +446,11 @@ export class ThermostatDarkCard extends LitElement {
    * screen, sits in the header so that it is on every page.
    */
   private _renderDetail(name: string, badges: SensorBadge[]): TemplateResult {
-    // Temporary, for the design review: which of the two looks the screen wears.
-    const variant = this._config.detail_variant === 'flat' ? 'flat' : 'disc';
     // A page without anything on it is left out, so the dots never lead to a
     // blank page.
     const pages: { title: string; body: TemplateResult | '' }[] = [
       { title: localize('detail_last_change'), body: this._renderLastChange() },
-      {
-        title: localize('detail_power_history'),
-        // The disc has less room than the card: it lists the newest changes only.
-        body: this._renderPowerHistory(variant === 'disc' ? 4 : 6),
-      },
+      { title: localize('detail_power_history'), body: this._renderPowerHistory() },
     ];
     if (badges.length) {
       pages.push({ title: localize('detail_sensors'), body: this._renderSensors(badges) });
@@ -461,7 +463,7 @@ export class ThermostatDarkCard extends LitElement {
     `;
     return html`
       <div
-        class="detail detail--${variant}"
+        class="detail detail--disc"
         style=${`--detail-accent: ${this._accent}; --detail-on-accent: ${this._accentText}`}
       >
         <div class="detail-header">
@@ -477,11 +479,7 @@ export class ThermostatDarkCard extends LitElement {
           ${this._renderPowerButton()}
         </div>
 
-        ${
-          variant === 'disc'
-            ? html`<div class="detail-disc"><div class="detail-face">${pager}</div></div>`
-            : pager
-        }
+        <div class="detail-disc"><div class="detail-face">${pager}</div></div>
 
         <div class="detail-nav">
           <button
@@ -625,9 +623,9 @@ export class ThermostatDarkCard extends LitElement {
   }
 
   /** When the device was turned on and off. */
-  private _renderPowerHistory(rows: number): TemplateResult {
+  private _renderPowerHistory(): TemplateResult {
     const modes = this._detail?.modes ?? [];
-    const changes = modes.slice(0, rows);
+    const changes = modes.slice(0, POWER_HISTORY_ROWS);
     const now = Math.floor(Date.now() / MS_PER_SECOND);
     const window = HISTORY_HOURS * SECONDS_PER_HOUR;
     const segments = timelineSegments(modes, now, window);
@@ -1355,74 +1353,6 @@ export class ThermostatDarkCard extends LitElement {
         justify-content: space-between;
         font-size: 11px;
         color: var(--secondary-text-color);
-      }
-
-      /* --- The screen in the colours and the type of the dial --- */
-      .detail--flat .detail-page {
-        /* The block sits in the middle of the card, as it does in the disc: a
-           column of its own, as wide on one page as on the next. */
-        justify-content: safe center;
-        align-items: center;
-      }
-      .detail--flat .detail-section {
-        width: 100%;
-        max-width: var(--detail-column, 280px);
-      }
-      .detail--flat .detail-arc {
-        color: var(--detail-accent, var(--primary-text-color));
-      }
-      .detail--flat .detail-section__title {
-        color: var(--detail-accent, var(--secondary-text-color));
-        font-weight: 700;
-        letter-spacing: 1px;
-        /* Over the middle of the column, the way the name of the card sits
-           over the middle of the header. */
-        text-align: center;
-      }
-      .detail--flat .detail-change {
-        align-items: center;
-      }
-      .detail--flat .detail-note,
-      .detail--flat .detail-change__meta,
-      .detail--flat .detail-list__when,
-      .detail--flat .detail-timeline__scale {
-        color: var(--primary-text-color);
-        opacity: 0.75;
-      }
-      .detail--flat .detail-change__values {
-        font-family: Helvetica, sans-serif;
-        font-size: 34px;
-        color: var(--detail-accent, var(--primary-text-color));
-      }
-      .detail--flat .detail-change__from,
-      .detail--flat .detail-change__arrow {
-        color: var(--primary-text-color);
-        opacity: 0.6;
-      }
-      .detail--flat .detail-list__item {
-        padding: 6px 12px;
-        border-radius: 999px;
-        background: var(--detail-chip);
-      }
-      .detail--flat .detail-list__icon {
-        color: var(--detail-accent, var(--secondary-text-color));
-      }
-      .detail--flat .detail-list__name,
-      .detail--flat .detail-list__value {
-        color: var(--primary-text-color);
-      }
-      .detail--flat .detail-list__value {
-        font-weight: 700;
-      }
-      /* What needs attention keeps the colour the dial gives its badge. */
-      .detail--flat .detail-list__value--alert {
-        color: var(--error-color);
-      }
-      .detail--flat .detail-round {
-        color: var(--detail-accent, var(--primary-text-color));
-      }
-      .detail--flat .detail-dot--active::before {
-        background: var(--detail-accent, var(--primary-text-color));
       }
 
       /* --- The screen inside the disc of the dial --- */

@@ -82,8 +82,6 @@ export interface ThermostatCardConfig {
    * that opens it takes the place of the power button on the dial.
    */
   detail_screen?: boolean;
-  /** Temporary, for the design review: which look the advanced screen wears. */
-  detail_variant?: 'disc' | 'flat';
   readonly?: boolean;
   num_ticks?: number;
   tick_degrees?: number;
