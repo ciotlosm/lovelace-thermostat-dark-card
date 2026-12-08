@@ -416,8 +416,19 @@ export class ThermostatDarkCard extends LitElement {
       pages.push({ title: localize('detail_sensors'), body: this._renderSensors(badges) });
     }
     const last = pages.length - 1;
+    // Temporary, for the design review: which of the two looks the screen wears.
+    const variant = this._config.detail_variant === 'flat' ? 'flat' : 'disc';
+    const colours = this._dialColours();
+    const pager = html`
+      <div class="detail-pager" @scroll=${this._handlePagerScroll}>
+        ${pages.map((page) => html`<section class="detail-page">${page.body}</section>`)}
+      </div>
+    `;
     return html`
-      <div class="detail">
+      <div
+        class="detail detail--${variant}"
+        style=${`--detail-accent: ${colours.accent}; --detail-on-accent: ${colours.text}`}
+      >
         <div class="detail-header">
           <button
             class="detail-round"
@@ -431,9 +442,11 @@ export class ThermostatDarkCard extends LitElement {
           ${this._renderPowerButton()}
         </div>
 
-        <div class="detail-pager" @scroll=${this._handlePagerScroll}>
-          ${pages.map((page) => html`<section class="detail-page">${page.body}</section>`)}
-        </div>
+        ${
+          variant === 'disc'
+            ? html`<div class="detail-disc"><div class="detail-face">${pager}</div></div>`
+            : pager
+        }
 
         <div class="detail-nav">
           <button
@@ -470,6 +483,18 @@ export class ThermostatDarkCard extends LitElement {
         </div>
       </div>
     `;
+  }
+
+  /** The colours the dial is drawn in, so that the screen wears the same. */
+  private _dialColours(): { accent: string; text: string } {
+    const dial = this._dial;
+    const disc = dial?.shadowRoot?.querySelector('.dial-disc');
+    const face = dial?.shadowRoot?.querySelector('.dial');
+    if (!disc || !face) return { accent: '', text: '' };
+    return {
+      accent: getComputedStyle(disc).fill,
+      text: getComputedStyle(face).getPropertyValue('--dial-text-color').trim(),
+    };
   }
 
   /** Who changed the setpoint last, and what it was before. */
@@ -1099,6 +1124,158 @@ export class ThermostatDarkCard extends LitElement {
       .detail-list__when {
         color: var(--secondary-text-color);
         min-width: 72px;
+      }
+
+      /* --- The screen in the colours and the type of the dial --- */
+      .detail--flat .detail-section__title {
+        color: var(--detail-accent, var(--secondary-text-color));
+        font-weight: 700;
+        letter-spacing: 1px;
+      }
+      .detail--flat .detail-note,
+      .detail--flat .detail-change__meta,
+      .detail--flat .detail-list__when {
+        color: var(--primary-text-color);
+        opacity: 0.75;
+      }
+      .detail--flat .detail-change__values {
+        font-family: Helvetica, sans-serif;
+        font-size: 34px;
+        color: var(--detail-accent, var(--primary-text-color));
+      }
+      .detail--flat .detail-change__from,
+      .detail--flat .detail-change__arrow {
+        color: var(--primary-text-color);
+        opacity: 0.6;
+      }
+      .detail--flat .detail-list__item {
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: var(--detail-chip);
+      }
+      .detail--flat .detail-list__icon {
+        color: var(--detail-accent, var(--secondary-text-color));
+      }
+      .detail--flat .detail-list__name,
+      .detail--flat .detail-list__value {
+        color: var(--primary-text-color);
+      }
+      .detail--flat .detail-list__value {
+        font-weight: 700;
+      }
+      /* What needs attention keeps the colour the dial gives its badge. */
+      .detail--flat .detail-list__value--alert {
+        color: var(--error-color);
+      }
+      .detail--flat .detail-round {
+        color: var(--detail-accent, var(--primary-text-color));
+      }
+      .detail--flat .detail-dot--active::before {
+        background: var(--detail-accent, var(--primary-text-color));
+      }
+
+      /* --- The screen inside the disc of the dial --- */
+      .detail--disc .detail-disc {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: grid;
+        place-items: center;
+      }
+      .detail--disc .detail-face {
+        position: relative;
+        height: 100%;
+        max-width: 100%;
+        /* The face stays a circle: its content must not stretch it. */
+        min-width: 0;
+        min-height: 0;
+        aspect-ratio: 1 / 1;
+        border-radius: 50%;
+        overflow: hidden;
+        display: block;
+        background: var(--detail-accent, var(--secondary-background-color));
+        color: var(--detail-on-accent, #fff);
+      }
+      /* The ring of ticks around the rim, the way the dial draws it. */
+      .detail--disc .detail-face::before {
+        content: '';
+        position: absolute;
+        inset: 4%;
+        border-radius: 50%;
+        background: repeating-conic-gradient(
+          from 0deg,
+          currentColor 0 0.8deg,
+          transparent 0.8deg 4deg
+        );
+        opacity: 0.5;
+        -webkit-mask: radial-gradient(circle, transparent 68%, #000 69%, #000 74%, transparent 75%);
+        mask: radial-gradient(circle, transparent 68%, #000 69%, #000 74%, transparent 75%);
+        pointer-events: none;
+      }
+      .detail--disc .detail-pager {
+        /* Laid over the whole face: a width in percent would be measured
+           against the grid around the face, not against the circle. */
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+      }
+      .detail--disc .detail-page {
+        /* The padding belongs inside the width of a page, or every page would
+           be wider than the disc and the rim would cut the text off. */
+        box-sizing: border-box;
+        padding: 12%;
+        gap: 8px;
+        align-items: center;
+        text-align: center;
+        /* Centred in the disc, but never out of reach when a page is taller. */
+        justify-content: safe center;
+      }
+      .detail--disc .detail-section {
+        align-items: center;
+        gap: 4px;
+      }
+      .detail--disc .detail-section__title {
+        color: currentColor;
+        font-weight: 700;
+        letter-spacing: 1px;
+        opacity: 0.85;
+      }
+      .detail--disc .detail-note,
+      .detail--disc .detail-change__meta,
+      .detail--disc .detail-list__when,
+      .detail--disc .detail-list__value,
+      .detail--disc .detail-list__icon {
+        color: currentColor;
+      }
+      .detail--disc .detail-change__values {
+        font-family: Helvetica, sans-serif;
+        font-size: 30px;
+        color: currentColor;
+      }
+      .detail--disc .detail-change__from,
+      .detail--disc .detail-change__arrow {
+        color: currentColor;
+        opacity: 0.7;
+      }
+      .detail--disc .detail-list {
+        gap: 4px;
+      }
+      /* The rim cuts a circle short: a row that does not fit wraps instead of
+         running out of the disc. */
+      .detail--disc .detail-list__item {
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 2px 6px;
+        font-size: 12px;
+      }
+      .detail--disc .detail-list__when {
+        min-width: 0;
+      }
+      .detail--disc .detail-list__name {
+        flex: 0 1 auto;
+      }
+      .detail--disc .detail-list__value--alert {
+        color: currentColor;
+        font-weight: 700;
       }
     `;
   }

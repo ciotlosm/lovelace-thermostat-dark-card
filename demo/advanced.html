@@ -141,6 +141,14 @@
       </div>
 
       <div class="control">
+        <label for="screenStyle">Screen style (design review)</label>
+        <select id="screenStyle">
+          <option value="disc">Inside the disc of the dial</option>
+          <option value="flat">The dial's colours and type</option>
+        </select>
+      </div>
+
+      <div class="control">
         <label for="mode">Home Assistant theme</label>
         <select id="mode">
           <option value="light">Light</option>
@@ -566,11 +574,12 @@
       if (document.getElementById('detail').checked) {
         config.detail_screen = true;
       }
+      config.detail_variant = document.getElementById('screenStyle').value;
       card.setConfig(config);
       card.hass = { ...hass, states: liveStates };
     }
 
-    for (const id of ['source', 'badgeMode', 'detail', 'skin']) {
+    for (const id of ['source', 'badgeMode', 'detail', 'skin', 'screenStyle']) {
       document.getElementById(id).addEventListener('change', applyConfig);
     }
 
@@ -626,6 +635,7 @@
     document.getElementById('source').value = 'auto';
     document.getElementById('badgeMode').value = 'auto';
     document.getElementById('detail').checked = false;
+    document.getElementById('screenStyle').value = 'disc';
     document.getElementById('window').value = 'on';
     document.getElementById('battery').value = '87';
     document.getElementById('valve').value = '68';
