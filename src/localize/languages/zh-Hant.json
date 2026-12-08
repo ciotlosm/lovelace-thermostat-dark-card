@@ -24,6 +24,8 @@
   "card_description": "圓形錶盤的恆溫器卡片 — 跟隨您的 Home Assistant 主題",
   "warning_no_temperature": "未回報溫度",
   "detail_back": "返回",
+  "detail_previous": "上一頁",
+  "detail_next": "下一頁",
   "detail_loading": "載入中…",
   "detail_unavailable": "歷史記錄不可用",
   "detail_no_changes": "尚無記錄",

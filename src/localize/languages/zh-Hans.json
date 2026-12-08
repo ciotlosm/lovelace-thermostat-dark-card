@@ -24,6 +24,8 @@
   "card_description": "带有圆形表盘的恒温器卡片 — 跟随您的 Home Assistant 主题",
   "warning_no_temperature": "未上报温度",
   "detail_back": "返回",
+  "detail_previous": "上一页",
+  "detail_next": "下一页",
   "detail_loading": "加载中…",
   "detail_unavailable": "历史记录不可用",
   "detail_no_changes": "暂无记录",

@@ -84,6 +84,8 @@ export class ThermostatDarkCard extends LitElement {
   private _hvacModeVersions = new Map<string, { mode: string | null; version: number }>();
   /** Whether the advanced screen is open. */
   @state() private _detailOpen = false;
+  /** Which page of the advanced screen is in view. */
+  @state() private _detailPage = 0;
   /** What the advanced screen shows, once it has been loaded. */
   @state() private _detail: DetailData | null = null;
   /** How the loading of the advanced screen went. */
@@ -343,14 +345,13 @@ export class ThermostatDarkCard extends LitElement {
 
     return html`
       <ha-card>
-        ${name && !this._detailOpen ? html`<div class="card-title">${name}</div>` : ''}
-        ${
-          this._detailOpen
-            ? this._renderDetail(name, badges)
-            : keyed(
-                // A fresh dial per entity, so an edit never carries over to another thermostat.
-                this._config.entity,
-                html`<thermostat-dial
+        <div class="screens">
+          <div class="screen ${this._detailOpen ? 'screen--behind' : ''}">
+            ${name ? html`<div class="card-title">${name}</div>` : ''}
+            ${keyed(
+              // A fresh dial per entity, so an edit never carries over to another thermostat.
+              this._config.entity,
+              html`<thermostat-dial
           .current_temperature=${currentTemp}
           .temperature=${temperature}
           .target_temp_low=${targetTempLow}
@@ -384,8 +385,10 @@ export class ThermostatDarkCard extends LitElement {
           @open-detail=${this._handleOpenDetail}
           @more-info=${this._handleMoreInfo}
         ></thermostat-dial>`,
-              )
-        }
+            )}
+          </div>
+          ${this._detailOpen ? this._renderDetail(name, badges) : ''}
+        </div>
       </ha-card>
     `;
   }
@@ -395,33 +398,76 @@ export class ThermostatDarkCard extends LitElement {
   /**
    * The advanced screen of the card.
    *
-   * It holds what the dial has no room for: who changed the setpoint last and
-   * what it was before, when the device was turned on and off, the entities
-   * the card was configured with — and the power button, which the dial gives
-   * up to make room for the button that opens this screen.
+   * It holds what the dial has no room for, one topic to a page: who changed
+   * the setpoint last and what it was before, when the device was turned on
+   * and off, and the entities the card was configured with. The pages lie side
+   * by side and are turned by swiping, by the dots, or by the arrows. The power
+   * button, which the dial gives up to make room for the button that opens this
+   * screen, sits in the header so that it is on every page.
    */
   private _renderDetail(name: string, badges: SensorBadge[]): TemplateResult {
+    // A page without anything on it is left out, so the dots never lead to a
+    // blank page.
+    const pages: { title: string; body: TemplateResult | '' }[] = [
+      { title: localize('detail_last_change'), body: this._renderLastChange() },
+      { title: localize('detail_power_history'), body: this._renderPowerHistory() },
+    ];
+    if (badges.length) {
+      pages.push({ title: localize('detail_sensors'), body: this._renderSensors(badges) });
+    }
+    const last = pages.length - 1;
     return html`
       <div class="detail">
         <div class="detail-header">
           <button
-            class="detail-back"
+            class="detail-round"
             @click=${this._handleCloseDetail}
             aria-label=${localize('detail_back')}
             title=${localize('detail_back')}
           >
             <svg viewBox="0 0 24 24"><path d=${ICON_PATHS.arrowLeft}></path></svg>
           </button>
-          <span class="detail-title">${name}</span>
+          <span class="card-title detail-title">${name}</span>
+          ${this._renderPowerButton()}
         </div>
 
-        <div class="detail-body">
-          ${this._renderLastChange()}
-          ${this._renderPowerHistory()}
-          ${this._renderSensors(badges)}
+        <div class="detail-pager" @scroll=${this._handlePagerScroll}>
+          ${pages.map((page) => html`<section class="detail-page">${page.body}</section>`)}
         </div>
 
-        ${this._renderPowerButton()}
+        <div class="detail-nav">
+          <button
+            class="detail-round"
+            ?disabled=${this._detailPage === 0}
+            @click=${() => this._showPage(this._detailPage - 1)}
+            aria-label=${localize('detail_previous')}
+            title=${localize('detail_previous')}
+          >
+            <svg viewBox="0 0 24 24"><path d=${ICON_PATHS.chevronLeft}></path></svg>
+          </button>
+          <div class="detail-dots">
+            ${pages.map(
+              (page, index) => html`
+                <button
+                  class="detail-dot ${index === this._detailPage ? 'detail-dot--active' : ''}"
+                  aria-label=${page.title}
+                  title=${page.title}
+                  aria-current=${index === this._detailPage ? 'true' : 'false'}
+                  @click=${() => this._showPage(index)}
+                ></button>
+              `,
+            )}
+          </div>
+          <button
+            class="detail-round"
+            ?disabled=${this._detailPage === last}
+            @click=${() => this._showPage(this._detailPage + 1)}
+            aria-label=${localize('detail_next')}
+            title=${localize('detail_next')}
+          >
+            <svg viewBox="0 0 24 24"><path d=${ICON_PATHS.chevronRight}></path></svg>
+          </button>
+        </div>
       </div>
     `;
   }
@@ -514,18 +560,22 @@ export class ThermostatDarkCard extends LitElement {
     `;
   }
 
-  /** The power button, which the dial gave up to make room for this screen. */
+  /** The power button of the header, which the dial gave up for this screen. */
   private _renderPowerButton(): TemplateResult {
     const entity = this.hass.states[this._config.entity];
     const mode = entity?.state ?? 'off';
     const attrs = entity?.attributes ?? {};
     const features = this._supportedFeatures(attrs);
     if (!canTogglePower(mode, features)) return html``;
-    const turningOn = mode === 'off';
+    const label = mode === 'off' ? localize('detail_power_on') : localize('detail_power_off');
     return html`
-      <button class="detail-power" @click=${this._handleToggle}>
+      <button
+        class="detail-round detail-power"
+        @click=${this._handleToggle}
+        aria-label=${label}
+        title=${label}
+      >
         <svg viewBox="0 0 24 24"><path d=${ICON_PATHS.power}></path></svg>
-        <span>${turningOn ? localize('detail_power_on') : localize('detail_power_off')}</span>
       </button>
     `;
   }
@@ -566,11 +616,35 @@ export class ThermostatDarkCard extends LitElement {
    */
   private _handleOpenDetail(): void {
     this._detailOpen = true;
+    // The screen always opens on its first page.
+    this._detailPage = 0;
     void this._loadDetail();
   }
 
   private _handleCloseDetail(): void {
     this._detailOpen = false;
+  }
+
+  /** The page a swipe or a scroll has landed on. */
+  private _handlePagerScroll(e: Event): void {
+    const pager = e.currentTarget as HTMLElement;
+    const width = pager.clientWidth;
+    if (!width) return;
+    const last = Math.max(pager.childElementCount - 1, 0);
+    const page = Math.min(Math.max(Math.round(pager.scrollLeft / width), 0), last);
+    if (page !== this._detailPage) this._detailPage = page;
+  }
+
+  /** Bring a page into view — from the arrows and from the dots. */
+  private _showPage(index: number): void {
+    const pager = this.shadowRoot?.querySelector<HTMLElement>('.detail-pager');
+    if (!pager) return;
+    const last = Math.max(pager.childElementCount - 1, 0);
+    const page = Math.min(Math.max(index, 0), last);
+    this._detailPage = page;
+    const left = page * pager.clientWidth;
+    if (typeof pager.scrollTo === 'function') pager.scrollTo({ left, behavior: 'smooth' });
+    else pager.scrollLeft = left;
   }
 
   private async _loadDetail(): Promise<void> {
@@ -818,6 +892,8 @@ export class ThermostatDarkCard extends LitElement {
       ha-card {
         padding: 16px;
         overflow: hidden;
+        /* The soft chip behind an icon — the tint the badges on the dial use. */
+        --detail-chip: rgba(128, 128, 128, 0.28);
       }
       .card-title {
         font-size: 1.2em;
@@ -832,50 +908,116 @@ export class ThermostatDarkCard extends LitElement {
       }
 
       /* --- The advanced screen --- */
+
+      /* Both screens share one box: the dial stays where it is and keeps the
+         height of the card, and the advanced screen is laid over it. The card
+         therefore never changes size when the screen is opened. */
+      .screens {
+        position: relative;
+      }
+      .screen--behind {
+        visibility: hidden;
+      }
       .detail {
+        position: absolute;
+        inset: 0;
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 8px;
+        min-height: 0;
       }
-      .detail-header {
-        display: flex;
+      .detail-header,
+      .detail-nav {
+        display: grid;
+        grid-template-columns: 32px minmax(0, 1fr) 32px;
         align-items: center;
         gap: 8px;
       }
+      /* The name of the card, drawn the way the dial screen draws it. */
       .detail-title {
-        font-size: 1.1em;
-        color: var(--secondary-text-color);
-        font-weight: 400;
+        min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
-      .detail-back {
+      /* The round buttons of the screen — the same soft chip the badges on the
+         dial sit on, so both screens read as one card. */
+      .detail-round {
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 36px;
-        height: 36px;
-        flex: 0 0 auto;
+        width: 32px;
+        height: 32px;
         padding: 0;
         border: none;
         border-radius: 50%;
-        background: var(--secondary-background-color);
+        background: var(--detail-chip);
         color: var(--primary-text-color);
         cursor: pointer;
+        transition: opacity 0.15s ease;
       }
-      .detail-back svg {
-        width: 20px;
-        height: 20px;
+      .detail-round svg {
+        width: 18px;
+        height: 18px;
         fill: currentColor;
       }
-      .detail-back:hover {
-        background: var(--divider-color);
+      .detail-round:hover {
+        opacity: 0.8;
       }
-      .detail-body {
+      .detail-round:disabled {
+        opacity: 0.3;
+        cursor: default;
+      }
+      /* The pages lie side by side, and the pager snaps to one of them. */
+      .detail-pager {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+      }
+      .detail-pager::-webkit-scrollbar {
+        display: none;
+      }
+      .detail-page {
+        flex: 0 0 100%;
+        min-width: 0;
+        scroll-snap-align: start;
+        overflow-y: auto;
         display: flex;
         flex-direction: column;
         gap: 16px;
+        padding: 4px 0;
+      }
+      .detail-dots {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+      }
+      .detail-dot {
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        border: none;
+        background: none;
+        cursor: pointer;
+      }
+      .detail-dot::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--divider-color);
+        transition: background 0.2s ease, transform 0.2s ease;
+      }
+      .detail-dot--active::before {
+        background: var(--primary-text-color);
+        transform: scale(1.25);
       }
       .detail-section {
         display: flex;
@@ -957,29 +1099,6 @@ export class ThermostatDarkCard extends LitElement {
       .detail-list__when {
         color: var(--secondary-text-color);
         min-width: 72px;
-      }
-      .detail-power {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        width: 100%;
-        padding: 10px 16px;
-        border: 1px solid var(--divider-color);
-        border-radius: 10px;
-        background: var(--secondary-background-color);
-        color: var(--primary-text-color);
-        font-size: 14px;
-        font-family: inherit;
-        cursor: pointer;
-      }
-      .detail-power svg {
-        width: 18px;
-        height: 18px;
-        fill: currentColor;
-      }
-      .detail-power:hover {
-        background: var(--divider-color);
       }
     `;
   }

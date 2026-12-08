@@ -252,12 +252,18 @@ nothing to report shows no badge at all. `badges: always` shows every entity and
 ### Advanced screen
 
 `detail_screen: true` swaps the power button on the dial for a button that opens a
-second screen, which holds what the dial has no room for:
+second screen, which holds what the dial has no room for. The screen is laid over
+the dial, so the card keeps the height it has on the dial screen, and it turns
+like a small book of pages:
 
 - **Last change** — who changed the setpoint last, and what it was before
 - **Power history** — when the device was turned on and off
-- **Sensors** — every entity of the card, with its value
-- **Turn off / Turn on** — the power button the dial gave up
+- **Sensors** — every entity of the card, with its value (this page is left out
+  when the card has no entities)
+
+Move between the pages by swiping or scrolling sideways, with the dots, or with the
+arrows. The power button the dial gave up sits in the header, so that it is on
+every page.
 
 The history comes from Home Assistant's recorder and logbook. Without them the
 screen still shows the sensors and the power button, and says that the history is

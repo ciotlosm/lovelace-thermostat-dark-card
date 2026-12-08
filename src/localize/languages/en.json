@@ -24,6 +24,8 @@
   "card_description": "A thermostat card with a round dial — follows your Home Assistant theme",
   "warning_no_temperature": "No temperature reported",
   "detail_back": "Back",
+  "detail_previous": "Previous page",
+  "detail_next": "Next page",
   "detail_loading": "Loading…",
   "detail_unavailable": "The history is not available",
   "detail_no_changes": "Nothing recorded yet",

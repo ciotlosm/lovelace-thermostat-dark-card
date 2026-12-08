@@ -24,6 +24,8 @@
   "card_description": "Karta termostatu s kruhovým ciferníkom — nasleduje tému Home Assistant",
   "warning_no_temperature": "Teplota nie je hlásená",
   "detail_back": "Späť",
+  "detail_previous": "Predchádzajúca stránka",
+  "detail_next": "Nasledujúca stránka",
   "detail_loading": "Načítava sa…",
   "detail_unavailable": "História nie je dostupná",
   "detail_no_changes": "Zatiaľ nič zaznamenané",
