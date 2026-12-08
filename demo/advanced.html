@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Thermostat Dark Card — badges next to the dial</title>
+  <title>Thermostat Dark Card — badges and an advanced screen</title>
   <style>
     /* ------------------------------------------------------------------
        The Home Assistant theme variables the card reads. The same set the
@@ -75,10 +75,13 @@
   </style>
 </head>
 <body>
-  <h1>Thermostat Dark Card — badges next to the dial</h1>
+  <h1>Thermostat Dark Card — badges and an advanced screen</h1>
   <p class="subtitle">
-    The valve, the battery, the window and the door as badges in the four corners of the dial,
-    outside the round face — and only while they have something to say.
+    Two ways to show what the dial has no room for. <strong>Variant A</strong> puts the valve,
+    battery, window and door as badges in the four corners of the dial, outside the round face —
+    and only while they have something to say. <strong>Variant B</strong> swaps the power button
+    for a button that opens a second screen, which holds the history of the thermostat, the full
+    list of entities and the power button of its own. Both can be turned on at the same time.
   </p>
 
   <div class="layout">
@@ -96,7 +99,7 @@
           the thermostat's own device in the entity registry, and reads them the way Home
           Assistant does — so it stays free of any integration. The dial is quiet by default: a
           badge appears only while it needs attention — a battery under 30 %, a door or window
-          that stands open, a valve that is not closed.
+          that stands open, a valve that is not closed. The advanced screen lists them all.
         </p>
       </div>
 
@@ -121,6 +124,20 @@
           <option value="always">Always</option>
           <option value="off">None</option>
         </select>
+      </div>
+
+      <div class="variant">
+        <h3>Variant B — a second screen</h3>
+        <p>
+          The button at the bottom of the dial opens the screen. It holds who changed the
+          setpoint last and what it was before, when the device was turned on and off, the
+          entities, and the power button — which the dial gives up to make room.
+        </p>
+      </div>
+
+      <div class="toggle">
+        <input type="checkbox" id="detail">
+        <label for="detail">Swap the power button for the screen</label>
       </div>
 
       <div class="control">
@@ -367,6 +384,118 @@
       },
     };
 
+    /* The history of the climate entity: the state is the HVAC mode, and the
+       attributes carry the setpoint. */
+    const history = {
+      'climate.living_room': [
+        { s: 'off', a: { temperature: 20 }, lu: now - 30 * HOUR },
+        { s: 'heat', a: { temperature: 20 }, lu: now - 29 * HOUR },
+        { s: 'heat', a: { temperature: 21 }, lu: now - 26 * HOUR },
+        { s: 'off', a: { temperature: 21 }, lu: now - 20 * HOUR },
+        { s: 'heat', a: { temperature: 21 }, lu: now - 19 * HOUR - 30 * MINUTE },
+        { s: 'off', a: { temperature: 21 }, lu: now - 3 * HOUR },
+        { s: 'heat', a: { temperature: 21 }, lu: now - 2 * HOUR - 50 * MINUTE },
+        { s: 'heat', a: { temperature: 22 }, lu: now - 2 * HOUR },
+        { s: 'heat', a: { temperature: 23.5 }, lu: now - 40 * MINUTE },
+        { s: 'heat', a: { temperature: 23.5 }, lu: now - 2 * MINUTE },
+      ],
+    };
+
+    /* The logbook: who did what, and when. */
+    const logbook = [
+      {
+        when: now - 29 * HOUR,
+        name: 'Living Room',
+        message: 'turned on',
+        entity_id: 'climate.living_room',
+        state: 'heat',
+        context_id: 'ctx-1',
+        context_user_id: 'user-anne',
+        context_domain: 'climate',
+        context_service: 'turn_on',
+      },
+      {
+        when: now - 26 * HOUR,
+        name: 'Living Room',
+        message: 'set temperature to 21',
+        entity_id: 'climate.living_room',
+        state: 'heat',
+        context_id: 'ctx-2',
+        context_user_id: null,
+        context_source: 'automation',
+        context_domain: 'climate',
+        context_service: 'set_temperature',
+      },
+      {
+        when: now - 20 * HOUR,
+        name: 'Living Room',
+        message: 'turned off',
+        entity_id: 'climate.living_room',
+        state: 'off',
+        context_id: 'ctx-3',
+        context_user_id: null,
+        context_source: 'automation',
+        context_domain: 'climate',
+        context_service: 'turn_off',
+      },
+      {
+        when: now - 19 * HOUR - 30 * MINUTE,
+        name: 'Living Room',
+        message: 'turned on',
+        entity_id: 'climate.living_room',
+        state: 'heat',
+        context_id: 'ctx-4',
+        context_user_id: 'user-marius',
+        context_domain: 'climate',
+        context_service: 'turn_on',
+      },
+      {
+        when: now - 3 * HOUR,
+        name: 'Living Room',
+        message: 'turned off',
+        entity_id: 'climate.living_room',
+        state: 'off',
+        context_id: 'ctx-7',
+        context_user_id: 'user-marius',
+        context_domain: 'climate',
+        context_service: 'turn_off',
+      },
+      {
+        when: now - 2 * HOUR - 50 * MINUTE,
+        name: 'Living Room',
+        message: 'turned on',
+        entity_id: 'climate.living_room',
+        state: 'heat',
+        context_id: 'ctx-8',
+        context_user_id: null,
+        context_source: 'automation',
+        context_domain: 'climate',
+        context_service: 'turn_on',
+      },
+      {
+        when: now - 2 * HOUR,
+        name: 'Living Room',
+        message: 'set temperature to 22',
+        entity_id: 'climate.living_room',
+        state: 'heat',
+        context_id: 'ctx-5',
+        context_user_id: 'user-marius',
+        context_domain: 'climate',
+        context_service: 'set_temperature',
+      },
+      {
+        when: now - 40 * MINUTE,
+        name: 'Living Room',
+        message: 'set temperature to 23.5',
+        entity_id: 'climate.living_room',
+        state: 'heat',
+        context_id: 'ctx-6',
+        context_user_id: 'user-marius',
+        context_domain: 'climate',
+        context_service: 'set_temperature',
+      },
+    ];
+
     /* Home Assistant pushes a new state for an entity — a new object, not the
        same one changed — so the demo does the same. The map is copied as
        well: a card that holds the old map has to see the old state, or it
@@ -400,6 +529,12 @@
           });
         }
       },
+      callWS: async (message) => {
+        console.log('websocket command', message);
+        if (message.type === 'history/history_during_period') return history;
+        if (message.type === 'logbook/get_events') return logbook;
+        return null;
+      },
     };
 
     /* ------------------------------------------------------------------
@@ -428,11 +563,14 @@
           'binary_sensor.living_room_door',
         ];
       }
+      if (document.getElementById('detail').checked) {
+        config.detail_screen = true;
+      }
       card.setConfig(config);
       card.hass = { ...hass, states: liveStates };
     }
 
-    for (const id of ['source', 'badgeMode', 'skin']) {
+    for (const id of ['source', 'badgeMode', 'detail', 'skin']) {
       document.getElementById(id).addEventListener('change', applyConfig);
     }
 
@@ -487,6 +625,7 @@
     // about. Every control starts where the page says it does.
     document.getElementById('source').value = 'auto';
     document.getElementById('badgeMode').value = 'auto';
+    document.getElementById('detail').checked = false;
     document.getElementById('window').value = 'on';
     document.getElementById('battery').value = '87';
     document.getElementById('valve').value = '68';

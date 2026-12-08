@@ -63,33 +63,37 @@ export const dialStyles = css`
     stroke: none;
   }
 
-  /* Disc background — colored by hvac_action */
+  /* Disc background — colored by hvac_action. Each state names the fill it
+     draws with in --dial-accent, so that the advanced screen can wear the
+     same colour without reading the animated fill. */
   .dial-disc {
     transition: fill 0.5s ease, opacity 0.5s ease;
+    --dial-accent: var(--dial-idle-fill);
+    fill: var(--dial-accent);
   }
   .dial-disc--off {
-    fill: var(--dial-off-fill);
+    --dial-accent: var(--dial-off-fill);
   }
   .dial-disc--idle {
-    fill: var(--dial-idle-fill);
+    --dial-accent: var(--dial-idle-fill);
   }
   .dial-disc--heating {
-    fill: var(--dial-heating-fill);
+    --dial-accent: var(--dial-heating-fill);
   }
   .dial-disc--cooling {
-    fill: var(--dial-cooling-fill);
+    --dial-accent: var(--dial-cooling-fill);
   }
   .dial-disc--drying {
-    fill: var(--dial-drying-fill);
+    --dial-accent: var(--dial-drying-fill);
   }
   .dial-disc--preheating {
-    fill: var(--dial-heating-fill);
+    --dial-accent: var(--dial-heating-fill);
   }
   .dial-disc--defrosting {
-    fill: var(--dial-cooling-fill);
+    --dial-accent: var(--dial-cooling-fill);
   }
   .dial-disc--fan {
-    fill: var(--dial-idle-fill);
+    --dial-accent: var(--dial-idle-fill);
   }
 
   /* Off state uses grey fill (handled by disc color) */
@@ -238,6 +242,24 @@ export const dialStyles = css`
   }
   .dial-thermo--visible {
     opacity: 1;
+  }
+
+  /* The button that opens the advanced screen. It takes the place of the
+     power button, so it is drawn the same way. */
+  .dial-detail {
+    cursor: pointer;
+    transition: opacity 0.3s ease;
+  }
+  .dial-detail path {
+    fill: var(--dial-toggle-color);
+    transition: fill 0.3s ease;
+  }
+  .dial-detail:hover {
+    opacity: 0.8;
+  }
+  .dial-detail--hidden {
+    opacity: 0;
+    pointer-events: none;
   }
 
   /* Badges in the corners of the dial — a valve that is open a part of the

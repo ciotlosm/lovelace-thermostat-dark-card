@@ -5,6 +5,7 @@ import type { HomeAssistant } from '../ha-types';
 import type { ThermostatCardConfig } from '../types';
 import './card';
 import type { ThermostatDarkCard } from './card';
+import { ringOffset } from './detail-graphics';
 
 const ENTITY_ID = 'climate.living_room';
 const OTHER_ENTITY_ID = 'climate.bedroom';
@@ -1323,5 +1324,324 @@ describe('thermostat-dark-card and the entities next to the dial', () => {
     const { dial } = await renderCard(climateEntity({ temperature: 70 }));
 
     expect(dial().badges).toEqual([]);
+  });
+
+  it('lists every entity on the advanced screen, whatever the dial shows', async () => {
+    const entity = climateEntity({ temperature: 70 });
+    const hass = hassWithDevice(entity, valveEntity(0), batteryEntity('87'), windowEntity(false));
+    const { card, dial } = await renderCard(entity, { detail_screen: true }, hass);
+
+    dial().dispatchEvent(new CustomEvent('open-detail'));
+    await flush();
+
+    const text = card.shadowRoot?.textContent ?? '';
+    expect(text).toContain('87 %');
+    expect(text).toContain('Window');
+  });
+});
+
+describe('thermostat-dark-card and the advanced screen', () => {
+  const HISTORY = {
+    'climate.living_room': [
+      { s: 'heat', a: { temperature: 70 }, lu: 1000 },
+      { s: 'heat', a: { temperature: 72 }, lu: 2000 },
+    ],
+  };
+
+  const LOGBOOK = [
+    {
+      when: 2000,
+      context_user_id: 'user-marius',
+      context_domain: 'climate',
+      context_service: 'set_temperature',
+    },
+  ];
+
+  function hassWithHistory(...entities: HassEntityState[]): FakeHass {
+    const hass = createHass(climateEntity({ temperature: 70 }), ...entities);
+    hass.callWS = vi.fn(async (message: Record<string, unknown>) => {
+      if (message.type === 'history/history_during_period') return HISTORY;
+      if (message.type === 'logbook/get_events') return LOGBOOK;
+      return null;
+    }) as unknown as FakeHass['callWS'];
+    return hass;
+  }
+
+  /** A battery the card is told about by hand. */
+  function batteryEntity(percent: string): HassEntityState {
+    return {
+      entity_id: 'sensor.battery',
+      state: percent,
+      attributes: {
+        friendly_name: 'Battery',
+        device_class: 'battery',
+        unit_of_measurement: '%',
+      },
+      last_changed: '',
+      last_updated: '',
+      context: { id: '', parent_id: null, user_id: null },
+    };
+  }
+
+  /** Which page the dots show as the one in view. */
+  function activePage(card: ThermostatDarkCard): number {
+    const dots = [...(card.shadowRoot?.querySelectorAll('.detail-dot') ?? [])];
+    return dots.findIndex((dot) => dot.classList.contains('detail-dot--active'));
+  }
+
+  /** The pager of the open screen. */
+  function pagerOf(card: ThermostatDarkCard): HTMLElement {
+    const pager = card.shadowRoot?.querySelector<HTMLElement>('.detail-pager');
+    if (!pager) throw new Error('The screen has no pager');
+    return pager;
+  }
+
+  it('swaps the power button for the button that opens the screen', async () => {
+    const { dial } = await renderCard(climateEntity({ temperature: 70 }), {
+      detail_screen: true,
+    });
+
+    expect(dial().show_detail_button).toBe(true);
+    expect(dial().show_power_toggle).toBe(false);
+  });
+
+  it('keeps the power button on the dial without the screen', async () => {
+    const { dial } = await renderCard(climateEntity({ temperature: 70 }));
+
+    expect(dial().show_detail_button).toBe(false);
+    expect(dial().show_power_toggle).toBe(true);
+  });
+
+  it('shows who changed the setpoint last and what it was before', async () => {
+    const { card, dial } = await renderCard(
+      climateEntity({ temperature: 70 }),
+      { detail_screen: true },
+      hassWithHistory(),
+    );
+
+    dial().dispatchEvent(new CustomEvent('open-detail'));
+    await flush();
+
+    const text = card.shadowRoot?.textContent ?? '';
+    expect(text).toContain('70');
+    expect(text).toContain('72');
+  });
+
+  it('has no history when Home Assistant cannot answer', async () => {
+    const hass = createHass(climateEntity({ temperature: 70 }));
+    hass.callWS = vi.fn(async () => {
+      throw new Error('unknown_command');
+    }) as unknown as FakeHass['callWS'];
+    const { card, dial } = await renderCard(
+      climateEntity({ temperature: 70 }),
+      { detail_screen: true },
+      hass,
+    );
+
+    dial().dispatchEvent(new CustomEvent('open-detail'));
+    await flush();
+
+    expect(card.shadowRoot?.textContent).toContain('The history is not available');
+  });
+
+  it('turns the screen into pages, one topic each', async () => {
+    const { card, dial } = await renderCard(
+      climateEntity({ temperature: 70 }),
+      { detail_screen: true, entities: ['sensor.battery'] },
+      hassWithHistory(batteryEntity('87')),
+    );
+
+    dial().dispatchEvent(new CustomEvent('open-detail'));
+    await flush();
+
+    expect(card.shadowRoot?.querySelectorAll('.detail-page').length).toBe(3);
+    expect(card.shadowRoot?.querySelectorAll('.detail-dot').length).toBe(3);
+  });
+
+  it('leaves out the page of the entities when there are none', async () => {
+    const { card, dial } = await renderCard(
+      climateEntity({ temperature: 70 }),
+      { detail_screen: true },
+      hassWithHistory(),
+    );
+
+    dial().dispatchEvent(new CustomEvent('open-detail'));
+    await flush();
+
+    expect(card.shadowRoot?.querySelectorAll('.detail-page').length).toBe(2);
+  });
+
+  it('keeps the dial behind the screen, so the card keeps its height', async () => {
+    const { card, dial } = await renderCard(
+      climateEntity({ temperature: 70 }),
+      { detail_screen: true },
+      hassWithHistory(),
+    );
+
+    dial().dispatchEvent(new CustomEvent('open-detail'));
+    await flush();
+
+    expect(card.shadowRoot?.querySelector('.screen--behind')).toBeTruthy();
+    // Throws when the card has no dial left to hold the height.
+    expect(dial()).toBeTruthy();
+  });
+
+  it('puts the power button in the header, where every page can reach it', async () => {
+    const { card, dial } = await renderCard(
+      climateEntity({ temperature: 70 }),
+      { detail_screen: true },
+      hassWithHistory(),
+    );
+
+    dial().dispatchEvent(new CustomEvent('open-detail'));
+    await flush();
+
+    expect(card.shadowRoot?.querySelector('.detail-header .detail-power')).toBeTruthy();
+    expect(card.shadowRoot?.querySelector('.detail-page .detail-power')).toBeNull();
+  });
+
+  it('turns the pages with the arrows, and stops at the ends', async () => {
+    const { card, dial } = await renderCard(
+      climateEntity({ temperature: 70 }),
+      { detail_screen: true, entities: ['sensor.battery'] },
+      hassWithHistory(batteryEntity('87')),
+    );
+
+    dial().dispatchEvent(new CustomEvent('open-detail'));
+    await flush();
+
+    const arrow = (label: string) =>
+      card.shadowRoot?.querySelector<HTMLButtonElement>(
+        `.detail-nav button[aria-label="${label}"]`,
+      );
+    expect(activePage(card)).toBe(0);
+    expect(arrow('Previous page')?.disabled).toBe(true);
+
+    arrow('Next page')?.click();
+    await flush();
+    expect(activePage(card)).toBe(1);
+
+    arrow('Next page')?.click();
+    await flush();
+    expect(activePage(card)).toBe(2);
+    expect(arrow('Next page')?.disabled).toBe(true);
+  });
+
+  it('jumps to a page with its dot', async () => {
+    const { card, dial } = await renderCard(
+      climateEntity({ temperature: 70 }),
+      { detail_screen: true, entities: ['sensor.battery'] },
+      hassWithHistory(batteryEntity('87')),
+    );
+
+    dial().dispatchEvent(new CustomEvent('open-detail'));
+    await flush();
+
+    card.shadowRoot?.querySelectorAll<HTMLButtonElement>('.detail-dot')[2]?.click();
+    await flush();
+
+    expect(activePage(card)).toBe(2);
+  });
+
+  it('follows a swipe', async () => {
+    const { card, dial } = await renderCard(
+      climateEntity({ temperature: 70 }),
+      { detail_screen: true, entities: ['sensor.battery'] },
+      hassWithHistory(batteryEntity('87')),
+    );
+
+    dial().dispatchEvent(new CustomEvent('open-detail'));
+    await flush();
+
+    const pager = pagerOf(card);
+    // happy-dom has no layout: give the pager the size it would have on screen.
+    Object.defineProperty(pager, 'clientWidth', { value: 200 });
+    Object.defineProperty(pager, 'scrollLeft', { value: 200, writable: true });
+    pager.dispatchEvent(new Event('scroll'));
+    await flush();
+
+    expect(activePage(card)).toBe(1);
+  });
+
+  it('draws where the setpoint moved on the scale of the thermostat', async () => {
+    const { card, dial } = await renderCard(
+      climateEntity({ temperature: 70 }),
+      { detail_screen: true },
+      hassWithHistory(),
+    );
+
+    dial().dispatchEvent(new CustomEvent('open-detail'));
+    await flush();
+
+    const arc = card.shadowRoot?.querySelector('.detail-arc');
+    expect(arc).toBeTruthy();
+    // The whole range of the thermostat, the move, and a dot on each value.
+    expect(arc?.querySelector('.detail-arc__track')).toBeTruthy();
+    expect(arc?.querySelector('.detail-arc__move')).toBeTruthy();
+    expect(arc?.querySelectorAll('.detail-arc__point').length).toBe(2);
+    expect(arc?.querySelectorAll('.detail-arc__point--current').length).toBe(1);
+    expect(arc?.textContent).toContain('50');
+    expect(arc?.textContent).toContain('90');
+  });
+
+  it('draws when the device was on and off', async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const hour = 3600;
+    const hass = createHass(climateEntity({ temperature: 70 }));
+    hass.callWS = vi.fn(async (message: Record<string, unknown>) => {
+      if (message.type === 'history/history_during_period') {
+        return {
+          'climate.living_room': [
+            { s: 'off', a: { temperature: 70 }, lu: now - 20 * hour },
+            { s: 'heat', a: { temperature: 70 }, lu: now - 10 * hour },
+            { s: 'off', a: { temperature: 70 }, lu: now - 2 * hour },
+          ],
+        };
+      }
+      if (message.type === 'logbook/get_events') return [];
+      return null;
+    }) as unknown as FakeHass['callWS'];
+    const { card, dial } = await renderCard(
+      climateEntity({ temperature: 70 }),
+      { detail_screen: true },
+      hass,
+    );
+
+    dial().dispatchEvent(new CustomEvent('open-detail'));
+    await flush();
+
+    const bar = card.shadowRoot?.querySelector('.detail-timeline');
+    expect(bar).toBeTruthy();
+    expect([...(bar?.children ?? [])].map((segment) => segment.getAttribute('class'))).toEqual([
+      'detail-timeline__segment detail-timeline__segment--off',
+      'detail-timeline__segment detail-timeline__segment--on',
+      'detail-timeline__segment detail-timeline__segment--off',
+    ]);
+  });
+
+  it('fills a ring for a reading that is a percentage, and none for one that is not', async () => {
+    const window: HassEntityState = {
+      entity_id: 'binary_sensor.window',
+      state: 'off',
+      attributes: { friendly_name: 'Window', device_class: 'window' },
+      last_changed: '',
+      last_updated: '',
+      context: { id: '', parent_id: null, user_id: null },
+    };
+    const { card, dial } = await renderCard(
+      climateEntity({ temperature: 70 }),
+      { detail_screen: true, entities: ['sensor.battery', 'binary_sensor.window'] },
+      hassWithHistory(batteryEntity('87'), window),
+    );
+
+    dial().dispatchEvent(new CustomEvent('open-detail'));
+    await flush();
+
+    // The battery reads a percentage, the window only says that it is shut.
+    expect(card.shadowRoot?.querySelectorAll('.detail-ring').length).toBe(1);
+    const value = card.shadowRoot?.querySelector('.detail-ring__value');
+    expect(Number(value?.getAttribute('stroke-dashoffset'))).toBeCloseTo(ringOffset(87), 6);
+    // The icon stays in the middle of the ring.
+    expect(card.shadowRoot?.querySelectorAll('.detail-icon').length).toBe(2);
   });
 });

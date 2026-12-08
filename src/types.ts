@@ -73,6 +73,15 @@ export interface ThermostatCardConfig {
    * entity, `off` shows none. The advanced screen lists them all either way.
    */
   badges?: BadgeDisplay;
+  /**
+   * Whether the card has an advanced screen.
+   *
+   * The screen holds the history of the thermostat — who changed the setpoint
+   * last and what it was before, and when the device was turned on and off —
+   * together with the entities of `entities` and the power button. The button
+   * that opens it takes the place of the power button on the dial.
+   */
+  detail_screen?: boolean;
   readonly?: boolean;
   num_ticks?: number;
   tick_degrees?: number;
