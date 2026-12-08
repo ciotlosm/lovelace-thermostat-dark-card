@@ -86,6 +86,9 @@ export class ThermostatDarkCard extends LitElement {
   @state() private _detailOpen = false;
   /** Which page of the advanced screen is in view. */
   @state() private _detailPage = 0;
+  /** The fill and the text colour the dial is drawn in, for the screen to wear. */
+  @state() private _accent = '';
+  @state() private _accentText = '';
   /** What the advanced screen shows, once it has been loaded. */
   @state() private _detail: DetailData | null = null;
   /** How the loading of the advanced screen went. */
@@ -273,6 +276,18 @@ export class ThermostatDarkCard extends LitElement {
     if (this.hass && this._config) {
       applyCardTheme(this, this.hass.themes, this._config.theme);
     }
+    // The dial draws itself after this card has rendered, so its colours are
+    // read once it has finished: read earlier, the screen would wear the
+    // colour the dial had before this update.
+    void this.updateComplete
+      .then(() => this._dial?.updateComplete)
+      .then(() => {
+        const { accent, text } = this._dialColours();
+        if (accent !== this._accent || text !== this._accentText) {
+          this._accent = accent;
+          this._accentText = text;
+        }
+      });
     if (!changedProps.has('hass')) return;
     // Look at the mode on every update, so a change of it is noticed even
     // when the mode comes back before the next change is sent.
@@ -418,7 +433,6 @@ export class ThermostatDarkCard extends LitElement {
     const last = pages.length - 1;
     // Temporary, for the design review: which of the two looks the screen wears.
     const variant = this._config.detail_variant === 'flat' ? 'flat' : 'disc';
-    const colours = this._dialColours();
     const pager = html`
       <div class="detail-pager" @scroll=${this._handlePagerScroll}>
         ${pages.map((page) => html`<section class="detail-page">${page.body}</section>`)}
@@ -427,7 +441,7 @@ export class ThermostatDarkCard extends LitElement {
     return html`
       <div
         class="detail detail--${variant}"
-        style=${`--detail-accent: ${colours.accent}; --detail-on-accent: ${colours.text}`}
+        style=${`--detail-accent: ${this._accent}; --detail-on-accent: ${this._accentText}`}
       >
         <div class="detail-header">
           <button
@@ -491,8 +505,10 @@ export class ThermostatDarkCard extends LitElement {
     const disc = dial?.shadowRoot?.querySelector('.dial-disc');
     const face = dial?.shadowRoot?.querySelector('.dial');
     if (!disc || !face) return { accent: '', text: '' };
+    // The token the disc draws with, not its animated fill: a colour read half
+    // way through the fade of the dial would stay behind on the screen.
     return {
-      accent: getComputedStyle(disc).fill,
+      accent: getComputedStyle(disc).getPropertyValue('--dial-accent').trim(),
       text: getComputedStyle(face).getPropertyValue('--dial-text-color').trim(),
     };
   }
@@ -1127,6 +1143,10 @@ export class ThermostatDarkCard extends LitElement {
       }
 
       /* --- The screen in the colours and the type of the dial --- */
+      .detail--flat .detail-page {
+        /* The block sits in the middle of the card, as it does in the disc. */
+        justify-content: safe center;
+      }
       .detail--flat .detail-section__title {
         color: var(--detail-accent, var(--secondary-text-color));
         font-weight: 700;

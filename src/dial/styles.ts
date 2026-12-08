@@ -63,33 +63,37 @@ export const dialStyles = css`
     stroke: none;
   }
 
-  /* Disc background — colored by hvac_action */
+  /* Disc background — colored by hvac_action. Each state names the fill it
+     draws with in --dial-accent, so that the advanced screen can wear the
+     same colour without reading the animated fill. */
   .dial-disc {
     transition: fill 0.5s ease, opacity 0.5s ease;
+    --dial-accent: var(--dial-idle-fill);
+    fill: var(--dial-accent);
   }
   .dial-disc--off {
-    fill: var(--dial-off-fill);
+    --dial-accent: var(--dial-off-fill);
   }
   .dial-disc--idle {
-    fill: var(--dial-idle-fill);
+    --dial-accent: var(--dial-idle-fill);
   }
   .dial-disc--heating {
-    fill: var(--dial-heating-fill);
+    --dial-accent: var(--dial-heating-fill);
   }
   .dial-disc--cooling {
-    fill: var(--dial-cooling-fill);
+    --dial-accent: var(--dial-cooling-fill);
   }
   .dial-disc--drying {
-    fill: var(--dial-drying-fill);
+    --dial-accent: var(--dial-drying-fill);
   }
   .dial-disc--preheating {
-    fill: var(--dial-heating-fill);
+    --dial-accent: var(--dial-heating-fill);
   }
   .dial-disc--defrosting {
-    fill: var(--dial-cooling-fill);
+    --dial-accent: var(--dial-cooling-fill);
   }
   .dial-disc--fan {
-    fill: var(--dial-idle-fill);
+    --dial-accent: var(--dial-idle-fill);
   }
 
   /* Off state uses grey fill (handled by disc color) */
