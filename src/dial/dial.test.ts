@@ -159,6 +159,48 @@ describe('thermostat-dial adjustments', () => {
     });
   });
 
+  // A thermostat that stores half degrees Celsius reports a Fahrenheit setpoint
+  // between whole degrees (22 °C = 71.6 °F). One step from there has to land on
+  // the next whole degree the dial shows, or every tap falls a little short.
+  it.each([
+    { from: 74.2, chevron: 'target-down', to: 73 },
+    { from: 72.5, chevron: 'target-down', to: 72 },
+    { from: 70.7, chevron: 'target-up', to: 72 },
+    { from: 71.6, chevron: 'target-up', to: 73 },
+  ])('steps from $from to the step $to with $chevron', async ({ from, chevron, to }) => {
+    const dial = await renderDial({ temperature: from, current_temperature: 70, editing: true });
+    const changes: unknown[] = [];
+    dial.addEventListener('temperature-changed', (e) => changes.push((e as CustomEvent).detail));
+
+    dial.shadowRoot
+      ?.querySelector(`.dial-chevron[data-id="${chevron}"]`)
+      ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await dial.updateComplete;
+
+    expect(changes).toEqual([{ temperature: to }]);
+  });
+
+  it.each([
+    { chevron: 'low-up', to: { target_temp_low: 67, target_temp_high: 75.2 } },
+    { chevron: 'high-down', to: { target_temp_low: 66.2, target_temp_high: 74 } },
+  ])('steps a dual setpoint to the step with $chevron', async ({ chevron, to }) => {
+    const dial = await renderDial({
+      target_temp_low: 66.2,
+      target_temp_high: 75.2,
+      current_temperature: 70,
+      editing: true,
+    });
+    const changes: unknown[] = [];
+    dial.addEventListener('temperature-changed', (e) => changes.push((e as CustomEvent).detail));
+
+    dial.shadowRoot
+      ?.querySelector(`.dial-chevron[data-id="${chevron}"]`)
+      ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await dial.updateComplete;
+
+    expect(changes).toEqual([to]);
+  });
+
   it('shows the setpoint in the center while the user changes it', async () => {
     // The sign stands for the reading that is missing; the setpoint is what
     // the chevrons change, so it takes the center while the edit lasts.
