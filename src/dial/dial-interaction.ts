@@ -1,5 +1,5 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
-import { clamp } from './svg-utils';
+import { clamp, snapToStep } from './svg-utils';
 
 /** The setpoints of a climate entity, named as Home Assistant names them. */
 export interface Setpoints {
@@ -128,7 +128,7 @@ export class DialInteractionController implements ReactiveController {
   /** Adjust single target temperature. */
   adjustTarget(direction: Direction): void {
     this._adjust((current) => {
-      const temperature = (current.temperature ?? this._host.min_temp) + this._step(direction);
+      const temperature = this._stepFrom(current.temperature ?? this._host.min_temp, direction);
       return this._withTarget(current, temperature);
     });
   }
@@ -136,7 +136,7 @@ export class DialInteractionController implements ReactiveController {
   /** Adjust low setpoint (dual mode). */
   adjustLow(direction: Direction): void {
     this._adjust((current) => {
-      const low = (current.target_temp_low ?? this._host.min_temp) + this._step(direction);
+      const low = this._stepFrom(current.target_temp_low ?? this._host.min_temp, direction);
       return this._withLow(current, low);
     });
   }
@@ -144,7 +144,7 @@ export class DialInteractionController implements ReactiveController {
   /** Adjust high setpoint (dual mode). */
   adjustHigh(direction: Direction): void {
     this._adjust((current) => {
-      const high = (current.target_temp_high ?? this._host.max_temp) + this._step(direction);
+      const high = this._stepFrom(current.target_temp_high ?? this._host.max_temp, direction);
       return this._withHigh(current, high);
     });
   }
@@ -200,8 +200,14 @@ export class DialInteractionController implements ReactiveController {
     this._submit(next);
   }
 
-  private _step(direction: Direction): number {
-    return direction * this._host.target_temp_step;
+  /**
+   * One step from `value`, on the step grid. A device that stores its setpoint
+   * in other units reports values between steps (22 °C = 71.6 °F); stepping
+   * from there without snapping would fall short of the next step the dial shows.
+   */
+  private _stepFrom(value: number, direction: Direction): number {
+    const step = this._host.target_temp_step;
+    return snapToStep(value + direction * step, step);
   }
 
   private _withTarget(current: Setpoints, temperature: number): Setpoints {

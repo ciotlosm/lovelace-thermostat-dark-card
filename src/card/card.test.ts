@@ -173,7 +173,9 @@ afterEach(() => {
 });
 
 describe('thermostat-dark-card setpoint precision', () => {
-  it('sends a step from the precise setpoint, not from the rounded display', async () => {
+  it('sends the next step from a setpoint between steps, not the setpoint plus a step', async () => {
+    // 68.9 shows as 69, so one step up is 70. Sending 69.9 instead lets a device
+    // that rounds to its own units (half degrees Celsius) drift a step behind.
     const { dial, hass } = await renderCard(climateEntity({ temperature: 68.9 }));
 
     await tapDial(dial());
@@ -182,7 +184,7 @@ describe('thermostat-dark-card setpoint precision', () => {
 
     expect(hass.callService).toHaveBeenLastCalledWith('climate', 'set_temperature', {
       entity_id: ENTITY_ID,
-      temperature: 69.9,
+      temperature: 70,
     });
   });
 });

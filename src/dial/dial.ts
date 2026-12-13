@@ -24,6 +24,7 @@ import {
   pointsToPath,
   rotatePoint,
   rotatePoints,
+  snapToStep,
   temperatureToTick,
 } from './svg-utils';
 import { formatTemperature } from './temperature-format';
@@ -1157,9 +1158,7 @@ export class ThermostatDial extends LitElement implements InteractionHost {
 
     const temp = this.min_temp + fraction * (this.max_temp - this.min_temp);
 
-    // Snap to step
-    const stepped = Math.round(temp / this.target_temp_step) * this.target_temp_step;
-    return clamp(stepped, this.min_temp, this.max_temp);
+    return clamp(snapToStep(temp, this.target_temp_step), this.min_temp, this.max_temp);
   }
 
   // --- Tick range computation ---

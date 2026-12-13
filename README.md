@@ -99,7 +99,7 @@ entity: climate.living_room
 | Gesture | Result |
 |---------|--------|
 | Tap the dial | Enter edit mode — the chevrons appear |
-| Tap ▲ / ▼ | Raise / lower the target temperature by one step |
+| Tap ▲ / ▼ | Raise / lower the target temperature to the next step |
 | Drag on the tick ring | Set the temperature to the dragged position |
 | Tap the tick ring | Nothing — a plain tap never changes the setpoint |
 | Long-press / right-click | Open the Home Assistant entity dialog |
@@ -138,8 +138,11 @@ step is 1 or more (typical for °F), one decimal when it is smaller (typical for
 rounded to the nearest degree or tenth, the same way Home Assistant rounds them on its own cards,
 so a 68.9 °F setpoint reads 69.
 
-Only the text is rounded. The card keeps working with the exact value the entity reports: the
-tick ring, the pointer and every setpoint it sends to Home Assistant use full precision.
+Only the text is rounded. The tick ring and the pointer use the exact value the entity reports.
+A change made on the dial lands on the step grid: ▲ from a 68.9 °F setpoint sends 70, the step
+after the 69 the dial shows. A thermostat that keeps its setpoint in other units, such as half
+degrees Celsius, reports values between steps (22 °C = 71.6 °F), and stepping from those without
+snapping would fall a little further behind with every tap.
 
 ### Which temperature leads the middle
 

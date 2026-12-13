@@ -47,6 +47,11 @@ export function clamp(val: number, min: number, max: number): number {
   return Math.min(Math.max(val, min), max);
 }
 
+/** Round a temperature to the nearest multiple of `step`. */
+export function snapToStep(temp: number, step: number): number {
+  return Math.round(temp / step) * step;
+}
+
 /** Calculate the offset degrees for tick positioning. */
 export function offsetDegrees(tickDegrees: number): number {
   return 180 - (360 - tickDegrees) / 2;
