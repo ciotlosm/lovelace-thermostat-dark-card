@@ -1,4 +1,6 @@
 // Card configuration (user-facing YAML config)
+import type { BadgeDisplay } from './sensors';
+
 export interface ThermostatCardConfig {
   type: string;
   entity: string;
@@ -40,6 +42,37 @@ export interface ThermostatCardConfig {
    * — that is the value the user is changing.
    */
   show_current_as_primary?: boolean;
+  /**
+   * Extra entities to show next to the dial.
+   *
+   * They are added to the ones the card finds on the thermostat's own device,
+   * so a door or window contact that lives on another device can be linked
+   * here without giving up the battery and the valve the card found itself.
+   *
+   * The card reads them the way Home Assistant itself does, so it stays free
+   * of any integration: a `valve.*` entity shows its position, a `sensor.*`
+   * entity with the battery device class shows the battery, and a
+   * `binary_sensor.*` entity with the door or window device class shows
+   * whether it stands open.
+   */
+  entities?: string[];
+  /**
+   * Whether the card looks for the battery, the valve and the door or window
+   * contact of the thermostat's own device.
+   *
+   * `false` leaves the card with `entities` alone — the way to say "these, and
+   * nothing else".
+   */
+  auto_entities?: boolean;
+  /**
+   * Which badges the dial shows.
+   *
+   * `auto` — the default — shows only what needs attention: a battery below
+   * 30 %, a door or window that stands open, a valve that is not closed. A
+   * card with nothing to report shows no badge at all. `always` shows every
+   * entity, `off` shows none. The advanced screen lists them all either way.
+   */
+  badges?: BadgeDisplay;
   readonly?: boolean;
   num_ticks?: number;
   tick_degrees?: number;
