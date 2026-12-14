@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.3.1](https://github.com/ciotlosm/lovelace-thermostat-dark-card/compare/v3.3.0...v3.3.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* step the setpoint to the next step with the chevrons ([#454](https://github.com/ciotlosm/lovelace-thermostat-dark-card/issues/454)) ([c637814](https://github.com/ciotlosm/lovelace-thermostat-dark-card/commit/c63781427cb49c01d250a9af866b037f4ccea7c9))
+
+
+### Miscellaneous Chores
+
+* **deps-dev:** bump @biomejs/biome from 2.6.9 to 2.6.10 ([#457](https://github.com/ciotlosm/lovelace-thermostat-dark-card/issues/457)) ([2670df2](https://github.com/ciotlosm/lovelace-thermostat-dark-card/commit/2670df2031f3fc4bf4733dd519fa8a50f8509396))
+* **deps-dev:** bump vite from 8.4.0 to 8.4.1 ([#458](https://github.com/ciotlosm/lovelace-thermostat-dark-card/issues/458)) ([876e83e](https://github.com/ciotlosm/lovelace-thermostat-dark-card/commit/876e83e3e3fbd9663405781c0c8111082233d1f4))
+* **deps:** bump actions/setup-node from 7.1.0 to 7.2.0 ([#456](https://github.com/ciotlosm/lovelace-thermostat-dark-card/issues/456)) ([086aa69](https://github.com/ciotlosm/lovelace-thermostat-dark-card/commit/086aa6936c71dc5333c53ff07874e45fe429d1cc))
+
 ## [3.3.0](https://github.com/ciotlosm/lovelace-thermostat-dark-card/compare/v3.2.3...v3.3.0) (2026-12-07)
 
 
