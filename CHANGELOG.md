@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.3.2](https://github.com/ciotlosm/lovelace-thermostat-dark-card/compare/v3.3.1...v3.3.2) (2026-12-30)
+
+
+### Miscellaneous Chores
+
+* **deps-dev:** bump @biomejs/biome from 2.6.10 to 2.6.11 ([#460](https://github.com/ciotlosm/lovelace-thermostat-dark-card/issues/460)) ([bbe7501](https://github.com/ciotlosm/lovelace-thermostat-dark-card/commit/bbe750177027afae0c8e24bc6a1cb09e086bab13))
+* **deps-dev:** bump typescript from 7.0.2 to 7.1.2 ([#465](https://github.com/ciotlosm/lovelace-thermostat-dark-card/issues/465)) ([105ed93](https://github.com/ciotlosm/lovelace-thermostat-dark-card/commit/105ed93cc151ea08220dfc12b8e02cb1e9fefa1c))
+* **deps-dev:** bump vite from 8.4.1 to 8.4.5 ([#466](https://github.com/ciotlosm/lovelace-thermostat-dark-card/issues/466)) ([a6e5e9e](https://github.com/ciotlosm/lovelace-thermostat-dark-card/commit/a6e5e9e24bd160fa7f49d8828f7c71980f18fa83))
+* **deps:** bump googleapis/release-please-action from 5.0.0 to 5.0.4 ([#463](https://github.com/ciotlosm/lovelace-thermostat-dark-card/issues/463)) ([f41faf1](https://github.com/ciotlosm/lovelace-thermostat-dark-card/commit/f41faf10713f07263a176f18b083ed13c4c10fb4))
+* **deps:** bump home-assistant-js-websocket from 9.9.0 to 9.11.0 ([#464](https://github.com/ciotlosm/lovelace-thermostat-dark-card/issues/464)) ([bd8dd68](https://github.com/ciotlosm/lovelace-thermostat-dark-card/commit/bd8dd6851a5e8ce574e11c18ce2aa0c75952d67c))
+
 ## [3.3.1](https://github.com/ciotlosm/lovelace-thermostat-dark-card/compare/v3.3.0...v3.3.1) (2026-12-14)
 
 
