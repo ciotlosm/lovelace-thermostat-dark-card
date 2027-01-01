@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { localize } from './index';
 import en from './languages/en.json';
+import hu from './languages/hu.json';
 import zhHans from './languages/zh-Hans.json';
 import zhHant from './languages/zh-Hant.json';
 
@@ -15,6 +16,10 @@ describe('localize', () => {
 
   it('returns the key itself when no language has it', () => {
     expect(localize('editor_nothing', 'en')).toEqual('editor_nothing');
+  });
+
+  it('serves Hungarian', () => {
+    expect(localize('editor_name', 'hu')).toEqual(hu.editor_name);
   });
 });
 
@@ -41,6 +46,10 @@ describe('localize with the Chinese locales', () => {
 });
 
 describe('the translation files', () => {
+  it('translates every English key in Hungarian', () => {
+    expect(Object.keys(hu)).toEqual(Object.keys(en));
+  });
+
   it('translates every English key in Chinese', () => {
     expect(Object.keys(zhHans)).toEqual(Object.keys(en));
     expect(Object.keys(zhHant)).toEqual(Object.keys(en));
