@@ -1,0 +1,19 @@
+{
+  "editor_entity": "Entitás",
+  "editor_name": "Név",
+  "editor_hide_name": "Név elrejtése",
+  "editor_skin": "Megjelenés",
+  "editor_step": "Lépésköz felülbírálása",
+  "editor_pending": "Várakozás (másodperc)",
+  "editor_edit_timeout": "Szerkesztés időkorlátja (másodperc)",
+  "editor_ambient_temperature": "Környezeti hőmérséklet szenzora",
+  "editor_status_entity": "Állapotszöveg entitása",
+  "editor_readonly": "Csak olvasható mód",
+  "editor_show_power_toggle": "Bekapcsoló gomb",
+  "editor_show_preset_indicator": "Előbeállítás ikonja",
+  "editor_show_current_as_primary": "Aktuális hőmérséklet fő számként",
+  "editor_theme": "Téma",
+  "card_name": "Thermostat Dark Card",
+  "card_description": "Termosztátkártya kerek számlappal – követi a Home Assistant témáját",
+  "warning_no_temperature": "Nincs hőmérsékletadat"
+}
