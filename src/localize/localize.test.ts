@@ -17,13 +17,13 @@ describe('localize', () => {
   it('returns the key itself when no language has it', () => {
     expect(localize('editor_nothing', 'en')).toEqual('editor_nothing');
   });
-});
 
-describe('localize with the Chinese locales', () => {
   it('serves Hungarian', () => {
     expect(localize('editor_name', 'hu')).toEqual(hu.editor_name);
   });
+});
 
+describe('localize with the Chinese locales', () => {
   it.each(['zh-Hans', 'zh-CN', 'zh-SG', 'zh-MY'])('serves Simplified Chinese for %s', (locale) => {
     expect(localize('editor_name', locale)).toEqual(zhHans.editor_name);
   });
@@ -46,8 +46,11 @@ describe('localize with the Chinese locales', () => {
 });
 
 describe('the translation files', () => {
-  it('translates every English key in Chinese', () => {
+  it('translates every English key in Hungarian', () => {
     expect(Object.keys(hu)).toEqual(Object.keys(en));
+  });
+
+  it('translates every English key in Chinese', () => {
     expect(Object.keys(zhHans)).toEqual(Object.keys(en));
     expect(Object.keys(zhHant)).toEqual(Object.keys(en));
   });
